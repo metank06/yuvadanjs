@@ -838,3 +838,164 @@ $(document).ready(function () {
     init();
   }
 })();
+
+/* =========================================================
+   UZMANLAR SAYFASI – ÜST VE ALT SEO İÇERİĞİ
+   ========================================================= */
+(function () {
+  // Sadece liste sayfasında çalış: /uzmanlar veya /tr-TR/uzmanlar (profil sayfalarında değil)
+  if (!/^\/(?:[a-z]{2}-[A-Z]{2}\/)?uzmanlar\/?$/.test(location.pathname)) return;
+
+  var CONFIG = {
+    listSelector: '',                      // Uzman kartlarını saran kutu. Boşsa otomatik bulunur.
+    topContainer: '.page-content.agents',  // Üst içerik bu kutunun en başına eklenir
+    kampLinkText: 'Online Kamplar'
+  };
+
+  /* ---------- Yardımcılar ---------- */
+  function slugify(s) {
+    var map = { 'ı':'i','İ':'i','ğ':'g','Ğ':'g','ü':'u','Ü':'u','ş':'s','Ş':'s','ö':'o','Ö':'o','ç':'c','Ç':'c' };
+    return s.replace(/[ıİğĞüÜşŞöÖçÇ]/g, function (c) { return map[c]; })
+            .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  }
+  function norm(s) { return (s || '').toLocaleLowerCase('tr').replace(/\s+/g, ' ').trim(); }
+
+  function expertLinks() {
+    return [].slice.call(document.querySelectorAll('a[href*="/uzmanlar/"]')).filter(function (a) {
+      if (a.closest('header, footer, nav, .fk-seo')) return false;
+      return /\/uzmanlar\/[^\/]+$/.test(a.pathname.replace(/\/+$/, ''));
+    });
+  }
+
+  function findList(links) {
+    if (CONFIG.listSelector) return document.querySelector(CONFIG.listSelector);
+    if (!links.length) return null;
+    var el = links[0].parentElement;
+    while (el && el !== document.body) {
+      if (links.every(function (a) { return el.contains(a); })) return el;
+      el = el.parentElement;
+    }
+    return null;
+  }
+
+  // Liste + hemen arkasındaki sayfalama / "daha fazla" alanı
+  function lastBlock(list) {
+    var after = list, next = list.nextElementSibling;
+    while (next && (next.matches('.pagination, [class*="paginat"], [class*="load-more"]') ||
+                    next.querySelector('.pagination, [class*="paginat"], [class*="load-more"]'))) {
+      after = next; next = next.nextElementSibling;
+    }
+    return after;
+  }
+
+  /* ---------- İçerik ---------- */
+  function build(links) {
+    // İsmi sayfadaki profil linkiyle eşleştir; bulamazsa düz metin bırak
+    function x(name) {
+      var slug = slugify(name), n = norm(name), hit = null;
+      for (var i = 0; i < links.length && !hit; i++) {
+        var a = links[i], path = a.pathname.replace(/\/+$/, '');
+        if (path.slice(-slug.length - 1) === '/' + slug) hit = a;
+      }
+      for (var j = 0; j < links.length && !hit; j++) {
+        if (norm(links[j].textContent).indexOf(n) > -1 || norm(links[j].title).indexOf(n) > -1) hit = links[j];
+      }
+      return hit ? '<a class="fk-seo-expert" href="' + hit.getAttribute('href') + '">' + name + '</a>' : name;
+    }
+
+    var kamp = [].slice.call(document.querySelectorAll('a')).filter(function (a) {
+      return norm(a.textContent) === norm(CONFIG.kampLinkText);
+    })[0];
+    var kampText = 'online kamp gruplarımıza';
+    var kampHtml = kamp ? '<a href="' + kamp.getAttribute('href') + '">' + kampText + '</a>' : kampText;
+
+    var intro =
+      '<p class="fk-seo-lead">FitKültür\'de sertifikalı fitness antrenörleri, pilates ve yoga eğitmenleri ve diyetisyenlerle canlı, görüntülü birebir ders alabilirsin. Hedefini belirle: kilo vermek, kas kazanmak, postürünü düzeltmek, hamilelikte güvenle hareket etmek ya da beslenmeni düzene sokmak. Sonra eğitmenlerin uzmanlık alanlarını ve danışan yorumlarını incele, takviminden sana uygun saati seç. Dersler evinden, çoğunlukla ekipman gerektirmeden yapılır.</p>';
+
+    var top = '<section id="fk-experts-intro" class="fk-seo fk-seo-intro">' +
+      '<h1>Online Fitness, Pilates ve Yoga Eğitmenleri</h1>' + intro + '</section>';
+
+    var bottom =
+      '<section id="fk-experts-seo" class="fk-seo fk-seo-content">' +
+
+        '<div class="fk-seo-block">' +
+          '<h2>Online Birebir Özel Ders Nedir?</h2>' +
+          '<p>Online birebir özel ders, bir eğitmenle görüntülü görüşme üzerinden canlı ve yalnızca sana özel yapılan antrenmandır. Eğitmen seviyeni, hedefini ve varsa sağlık durumunu dikkate alarak programı hazırlar. Ders sırasında hareketlerini kameradan izler ve formunu anında düzeltir. Spor salonundaki kişisel antrenör deneyiminin aynısını, yol ve zaman kaybı olmadan evinde yaşarsın.</p>' +
+        '</div>' +
+
+        '<div class="fk-seo-block">' +
+          '<h2>Uzmanlık Alanlarına Göre Eğitmenlerimiz</h2>' +
+          '<div class="fk-seo-cards">' +
+            '<div class="fk-seo-card"><h3>Online Fitness ve Kuvvet Antrenörleri</h3>' +
+              '<p>Yağ yakımı, kas gelişimi ve kondisyon için kişiye özel antrenman programları. ' + x('Miraç Mert Görgü') + ' hipertrofi ve kuvvet antrenmanında, ' + x('Devrim Akbulaklı') + ' fonksiyonel antrenman ve kilo yönetiminde uzmanlaşmıştır. ' + x('Sezgin Kanıt') + ' fonksiyonel çalıştırma prensibiyle, ' + x('Nimet Bozkoç') + ' ise seviyene göre ilerleyen birebir programlarla çalışır. ' + x('Mustafa Fatih Özkan') + ' postür analizi ve düzeltici egzersizleri kuvvet antrenmanıyla birleştirir.</p></div>' +
+            '<div class="fk-seo-card"><h3>Online Pilates Eğitmenleri</h3>' +
+              '<p>Core gücü, postür ve esneklik için mat ve reformer temelli pilates dersleri. ' + x('Kübra Demir') + ' mat ve reformer pilatesinde, ' + x('Gizem Akkök') + ' hamilelik pilatesinde deneyimlidir. ' + x('Tugay Çakar') + ' skolyoz ve omurga sağlığına yönelik egzersizlerde uzmandır. ' + x('Oya Ünal') + ', ' + x('Esin Bağcı') + ', ' + x('Bora Köse') + ', ' + x('Ali Rıza Doğan') + ', ' + x('Caner Hıdımoğlu') + ' ve ' + x('Aybüke Özkan') + ' pilatesi fitness ile harmanlayan programlar sunar.</p></div>' +
+            '<div class="fk-seo-card"><h3>Online Yoga Eğitmenleri</h3>' +
+              '<p>Esneklik, denge ve zihinsel rahatlama için yoga dersleri. ' + x('Mine Özgen') + ' hatha, yin, hamile ve postpartum yogasında uzmanlaşmış bir eğitmen ve doula\'dır. ' + x('Elif Öncel') + ' ashtanga vinyasa pratiğini hamile yogası ve yüz yogasıyla destekler. ' + x('Berna Sönmez') + ' kişiye özel birebir yoga dersleri verir. ' + x('Julie Heinen') + ' ise yogayı fonksiyonel antrenmanla birleştirir.</p></div>' +
+            '<div class="fk-seo-card"><h3>Online Diyetisyenler</h3>' +
+              '<p>Antrenmanın sonuç vermesi için beslenme de önemli. ' + x('Ayşe Korkmaz') + ' 25 yılı aşkın klinik ve kurumsal beslenme deneyimiyle, ' + x('Şeyma Atasoy') + ' ise sporcu beslenmesi alanındaki uzmanlığıyla kişiye özel ve sürdürülebilir beslenme programları hazırlar.</p></div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="fk-seo-block">' +
+          '<h2>Online Özel Ders Nasıl İşler?</h2>' +
+          '<ol class="fk-seo-steps">' +
+            '<li><strong>Eğitmenini seç:</strong> Profillerdeki uzmanlık alanlarını, deneyimi ve danışan yorumlarını incele.</li>' +
+            '<li><strong>Paketini ve saatini belirle:</strong> Eğitmenin takviminden sana uygun gün ve saati seçip randevunu oluştur.</li>' +
+            '<li><strong>Derse bağlan:</strong> Ders saatinde bilgisayarından ya da telefonundan görüntülü görüşmeye katıl.</li>' +
+            '<li><strong>İlerlemeni takip et:</strong> Eğitmenin programını seviyene göre günceller. Dersler arasında mesajla soru sorabilirsin.</li>' +
+          '</ol>' +
+        '</div>' +
+
+        '<div class="fk-seo-block">' +
+          '<h2>Birebir Ders mi, Online Kamp mı?</h2>' +
+          '<p>Kişiye özel program, esnek saat ve birebir form düzeltme istiyorsan birebir özel ders sana uygun. Bir topluluk içinde düzenli spor alışkanlığı kazanmak ve daha uygun maliyetli bir seçenek arıyorsan, haftanın belirli günlerinde canlı dersler yapılan ' + kampHtml + ' göz atabilirsin. Bire bir özel dersler için uzman eğitmenlerimiz ile ücretsiz ön görüşme randevusu oluşturabilirsin.</p>' +
+        '</div>' +
+
+      '</section>';
+
+    return { top: top, intro: intro, bottom: bottom };
+  }
+
+  /* ---------- Yerleştirme ---------- */
+  function html(str) { var t = document.createElement('template'); t.innerHTML = str; return t.content.firstElementChild; }
+
+  function insert() {
+    if (document.getElementById('fk-experts-seo')) return true;
+    var links = expertLinks();
+    var list = findList(links);
+    if (!list) return false;
+
+    var parts = build(links);
+
+    // Sayfada zaten bir H1 varsa ikinci H1 eklemek yerine onu güncelle
+    var h1 = [].slice.call(document.querySelectorAll('h1')).filter(function (h) {
+      return !h.closest('header, footer, nav');
+    })[0];
+    if (h1) {
+      h1.textContent = 'Online Fitness, Pilates ve Yoga Eğitmenleri';
+      h1.classList.add('fk-seo-h1');
+      var lead = html(parts.intro);
+      lead.classList.add('fk-seo');
+      h1.insertAdjacentElement('afterend', lead);
+    } else {
+      var box = CONFIG.topContainer && document.querySelector(CONFIG.topContainer);
+      if (box && box.contains(list)) box.insertBefore(html(parts.top), box.firstElementChild);
+      else list.parentNode.insertBefore(html(parts.top), list);
+    }
+
+    lastBlock(list).insertAdjacentElement('afterend', html(parts.bottom));
+    return true;
+  }
+
+  function init() {
+    if (insert()) return;
+    // Liste AJAX ile geliyorsa bekle (en fazla 10 sn)
+    var mo = new MutationObserver(function () { if (insert()) mo.disconnect(); });
+    mo.observe(document.body, { childList: true, subtree: true });
+    setTimeout(function () { mo.disconnect(); }, 10000);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
