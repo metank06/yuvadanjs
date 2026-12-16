@@ -1335,7 +1335,14 @@ sb.appendChild(sbBtn); wrap.appendChild(sb);
 $$('.kb-tab', tabs).forEach(function (t) {
 t.addEventListener('click', function (e) { e.preventDefault(); showPanel(t.getAttribute('href'), true); });
 });
+/* Karttaki yorum sayısından gelindiyse (#yorumlar) Yorumlar sekmesini aç ve oraya kaydır */
+if (/^#(yorumlar|kb-rev)$/.test(location.hash)) {
+showPanel('#kb-rev', false);
+setTimeout(function () { showPanel('#kb-rev', true); }, 350);
+window.addEventListener('load', function () { setTimeout(function () { showPanel('#kb-rev', true); }, 200); });
+} else {
 showPanel('#kb-pkg', false);
+}
 buildCallButtons();
 buildCallPrice();
 try {
@@ -1476,3 +1483,18 @@ else start();
 window.addEventListener('load', function () { decorate(); setTimeout(decorate, 400); setTimeout(decorate, 1200); });
 })();
 /* [KB-KALPBAHCEM:END] */
+/* [KB-YORUM-LINK] Uzman kartlarında yorum sayısı → uzman detay sayfasında Yorumlar sekmesi. ... */
+(function () {
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('.item .comment-count, .item .kb-yorum') : null;
+    if (!t) return;
+    var item = t.closest('.item');
+    var a = item && (item.querySelector('.item-title a[href]') || item.querySelector('.item-image a[href]'));
+    if (!a) return;
+    e.preventDefault();
+    e.stopPropagation();
+    var url = a.getAttribute('href').split('#')[0] + '#yorumlar';
+    if (e.ctrlKey || e.metaKey) window.open(url, '_blank');
+    else window.location.href = url;
+  }, true);
+})();
