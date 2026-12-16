@@ -141,7 +141,7 @@ var mutationObserver = new MutationObserver(function(mutations) {
    if(mutation.type == 'childList' && mutation.addedNodes[0] == document.querySelector('#message-service-request')){
 
 $("<span>Bir seferde en fazla 5 dosya yüklenebilir.<br>Her Dosya en fazla 10MB toplamda 50MB olabilir</span>").insertBefore(".form-buttons");
-$('.service-tab-content .profile-form').prepend('<div class="prf-title">Yorumunuz Size Yazılı Olarak İletilecektir</div>');
+$('.service-tab-content .profile-form').prepend('<div class="prf-title">Yorumunuz Size Yazılı veya Sesli Olarak İletilecektir</div>');
 
    }
 
@@ -880,12 +880,12 @@ STEP_KREDI,
 },
 {
 theme: 'pk', icon: 'fas fa-pen-nib',
-title: 'Yazılı Fal Nasıl Çalışır?', sub: 'Sorunu yaz, yazılı yorumunu al.',
+title: 'Yazılı & Sesli Fal Nasıl Çalışır?', sub: 'Sorunu yaz, yazılı yorumunu al.',
 pill: '<i class="far fa-clock"></i> Dilediğin an, dilediğin yerden',
 steps: [
 STEP_KREDI,
-{ ic: '994', h: 'Falcını Seç', p: 'Yazılı fal veren yorumcular arasından seç.' },
-{ ic: '982', h: 'Sorunu Yaz', p: 'Merak ettiğini yaz gönder; yorumun yazılı olarak sana ulaşsın.' }
+{ ic: '994', h: 'Falcını Seç', p: 'Yazılı & sesli fal veren yorumcular arasından seç.' },
+{ ic: '982', h: 'Sorunu Yaz', p: 'Merak ettiğini yaz ve ses ile gönder; yorumun yazılı veya sesli olarak sana ulaşsın.' }
 ]
 },
 {
@@ -1405,7 +1405,7 @@ var sb = document.getElementById('searchBar');
 if (sb && sb.getAttribute('placeholder') !== 'Uzman ara...') sb.setAttribute('placeholder', 'Uzman ara...');
 }
 var KB_FILTERS = [
-{ key: 'yazili',  label: 'Yazılı Fal',          sf: 'message',     icon: '<path d="M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-1-1.7V5z"/>' },
+{ key: 'yazili',  label: 'Yazılı & Sesli Fal',          sf: 'message',     icon: '<path d="M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-1-1.7V5z"/>' },
 { key: 'telefon', label: 'Hemen telefonda fal', sf: 'phone',       icon: '<path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11.4 11.4 0 0 0 .57 3.6 1 1 0 0 1-.24 1l-2.2 2.2z"/>' },
 { key: 'randevu', label: 'Randevulu fal',       sf: 'appointment', icon: '<path d="M7 2v2H5a2 2 0 0 0-2 2v2h18V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7zM3 10v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-9H3z"/>' }
 ];
