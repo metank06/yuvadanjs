@@ -161,8 +161,19 @@ childList:true,
 $(document).ready(function(){
 
 
-$('.wrapper').prepend('<div class="head-band"><a href="https://astrobahcem.com/tr-TR/?utm_source=kalpbahcem.com&utm_medium=referral&utm_campaign=astrobahcem-yonlendirme&utm_content=anasayfa-banner"><p class="head-band-p">Astrobahçem açıldı! Hemen tıkla, astroloji dünyasına adım at!</p></a></div>');
-
+/*$('.wrapper').prepend('<div class="head-band"><a href="https://astrobahcem.com/tr-TR/?utm_source=kalpbahcem.com&utm_medium=referral&utm_campaign=astrobahcem-yonlendirme&utm_content=anasayfa-banner"><p class="head-band-p">Astrobahçem açıldı! Hemen tıkla, astroloji dünyasına adım at!</p></a></div>');*/
+var kbBands = [
+  { href: 'https://astrobahcem.com/tr-TR/?utm_source=kalpbahcem.com&utm_medium=referral&utm_campaign=astrobahcem-yonlendirme&utm_content=anasayfa-banner',
+    text: 'Astrobahçem açıldı! Hemen tıkla, astroloji dünyasına adım at!' },
+  { href: '/tr-TR/uzmanlar?servicefilters=message',
+    text: 'Yazılı falda artık sesli mesaj gönderebilirsin!' }
+];
+var kbBand = kbBands[Math.floor(Math.random() * kbBands.length)];
+$('.wrapper').prepend(
+  $('<div class="head-band"></div>').append(
+    $('<a></a>').attr('href', kbBand.href).append($('<p class="head-band-p"></p>').text(kbBand.text))
+  )
+);
 
 if (window.location.pathname === '/uzmanlar') {
     $(window).on('resize load', function () {
