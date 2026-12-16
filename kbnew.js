@@ -1068,7 +1068,7 @@ var box = document.createElement('div'); box.className = 'cc-actions';
 var defs = [];
 if (hasPhone) defs.push({ label: 'Hemen Ara', icon: 'fas fa-phone', rel: 'service-phone' });
 if (hasVideo) defs.push({ label: 'Görüntülü Konuş', icon: 'fas fa-video', rel: 'service-video' });
-if (hasMsg) defs.push({ label: 'Mesaj Gönder', icon: 'far fa-envelope', rel: 'service-message' });
+if (hasMsg) defs.push({ label: 'Yazılı & Sesli Mesaj Gönder', icon: 'far fa-envelope', rel: 'service-message' });
 if (hasAppt) defs.push({ label: 'Randevu Al', icon: 'far fa-calendar-check', appt: true });
 defs.forEach(function (d, i) {
 var a = document.createElement('a'); a.href = '#';
