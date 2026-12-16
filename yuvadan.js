@@ -2100,4 +2100,487 @@ $('.child-card-2').wrap('<a href="/hizmetler/teknolojik-ve-akademik-danismanlik"
 
 });
 
+/* ===== ÜYE PROFİL PANELİ — küçük eklemeler (profil > dashboard) ===== */
+(function () {
+  var SUBS = {
+    'p2-panel-0': 'Görüşme geçmişinizi ve randevu durumlarınızı buradan takip edin.',
+    'p2-panel-4': 'Gerçekleşen görüşmelerinizin kaydı.',
+    'p2-panel-2': 'Favorilerinize eklediğiniz uzmanlar.',
+    'p2-panel-5': 'Kayıt olduğunuz seminer ve canlı yayınlar.',
+    'p2-panel-3': 'Yorumlarınız diğer ebeveynlerin doğru uzmanı bulmasına yardımcı olur.',
+    'p2-panel-7': 'Yüklemeler, satın alımlar ve kullanımlarınız.',
+    'p2-panel-11': 'Kuponunuzu hesabınıza ekleyin, randevu alırken ödeme adımında uygulayın.',
+    'p2-panel-9': 'Satın alımlarınızın faturası bu bilgilerle düzenlenir ve e-posta adresinize gönderilir.',
+    'p2-panel-8': 'Kişisel bilgilerinizi ve giriş güvenliğinizi yönetin.'
+  };
+  var TITLE_7 = 'Hesap Hareketleri';
 
+  function loadFont() {
+    if (document.getElementById('yp-font')) return;
+    var l = document.createElement('link');
+    l.id = 'yp-font'; l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap';
+    document.head.appendChild(l);
+  }
+
+  function addLogout(root) {
+    var sb = root.querySelector('.p2-sidebar');
+    if (!sb || sb.querySelector('.yp-logout')) return;
+    var src = document.querySelector('a[href$="/logout"]');
+    var href = src ? src.getAttribute('href') : '/tr-TR/logout';
+    var d = document.createElement('div');
+    d.className = 'yp-logout';
+    d.innerHTML = '<a href="' + href + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Çıkış yap</a>';
+    sb.appendChild(d);
+  }
+
+  function renameTx(root) {
+    var nl = root.querySelector('.p2-nav-item[data-tab="7"] .p2-nav-label');
+    if (nl && nl.textContent !== TITLE_7) nl.textContent = TITLE_7;
+    var t = root.querySelector('#p2-panel-7 .p2-panel-title');
+    if (t && t.textContent !== TITLE_7) t.textContent = TITLE_7;
+  }
+
+  function addSubs(root) {
+    Object.keys(SUBS).forEach(function (id) {
+      var p = root.querySelector('#' + id);
+      if (!p) return;
+      var t = p.querySelector(':scope > .p2-panel-title, .dpc .p2-panel-title');
+      if (!t || (t.nextElementSibling && t.nextElementSibling.classList.contains('yp-sub'))) return;
+      var s = document.createElement('p');
+      s.className = 'yp-sub';
+      s.textContent = SUBS[id];
+      t.insertAdjacentElement('afterend', s);
+    });
+  }
+
+  function addCopy(root) {
+    root.querySelectorAll('.p2-coupon-head').forEach(function (h) {
+      if (h.querySelector('.yp-copy')) return;
+      var codeEl = h.querySelector('.p2-coupon-code');
+      if (!codeEl) return;
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'yp-copy'; b.textContent = 'Kodu kopyala';
+      b.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        var code = codeEl.textContent.trim();
+        var done = function () {
+          b.textContent = 'Kopyalandı ✓'; b.classList.add('is-done');
+          setTimeout(function () { b.textContent = 'Kodu kopyala'; b.classList.remove('is-done'); }, 2500);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, done);
+        else { var ta = document.createElement('textarea'); ta.value = code; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (x) {} ta.remove(); done(); }
+      });
+      h.appendChild(b);
+    });
+  }
+
+  function addPwToggle(root) {
+    var p = root.querySelector('#p2-panel-8');
+    if (!p) return;
+    var pw = p.querySelector('input[type="password"], input[data-yp-pw]');
+    if (!pw) return;
+    var card = pw.closest('.p2-card');
+    if (!card || card.querySelector('.yp-pw-toggle')) return;
+    card.classList.add('yp-pw-card');
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'yp-pw-toggle'; b.textContent = 'Parolaları göster';
+    b.addEventListener('click', function () {
+      var ins = card.querySelectorAll('input[type="password"], input[data-yp-pw]');
+      var show = b.textContent === 'Parolaları göster';
+      ins.forEach(function (i) { i.setAttribute('data-yp-pw', '1'); i.type = show ? 'text' : 'password'; });
+      b.textContent = show ? 'Parolaları gizle' : 'Parolaları göster';
+    });
+    card.appendChild(b);
+  }
+
+  /* ---------- yardımcılar ---------- */
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function txt(e) { return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function shown(e) { return getComputedStyle(e).display !== 'none'; }
+  function initials(n) { return n.split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w.charAt(0); }).join('').toLocaleUpperCase('tr'); }
+  function linkTo(part, fallback) { var a = document.querySelector('header a[href*="' + part + '"]'); return a ? a.getAttribute('href') : fallback; }
+
+  /* ---------- Randevular: başlık + tek kart içinde liste ---------- */
+  function layoutAppts(root) {
+    var p = root.querySelector('#p2-panel-0');
+    if (!p || p.querySelector('.yp-appt-box')) return;
+    var fr = p.querySelector(':scope > .p2-filter-row');
+    if (!fr) return;
+    var t = p.querySelector(':scope > .p2-panel-title');
+    if (t && !p.querySelector('.yp-head')) {
+      var head = el('div', 'yp-head'), ht = el('div', 'yp-head-text');
+      t.before(head); ht.appendChild(t);
+      var sub = head.nextElementSibling && head.nextElementSibling.classList.contains('yp-sub') ? head.nextElementSibling : null;
+      if (sub) ht.appendChild(sub);
+      head.appendChild(ht);
+      head.appendChild(el('a', 'p2-btn p2-btn-primary yp-head-btn', 'Uzman bul'));
+      head.lastChild.setAttribute('href', linkTo('/uzmanlar', '/tr-TR/uzmanlar'));
+    }
+    var g = p.querySelector('.p2-pkg-grid');
+    if (g && g.children.length > 3 && !p.querySelector('.yp-pkg-more')) {
+      var cnt = g.children.length;
+      g.classList.add('yp-pkg-collapsed');
+      var mb = el('button', 'yp-pkg-more', 'Tüm paketleri göster (' + cnt + ')');
+      mb.type = 'button';
+      mb.addEventListener('click', function () { var c = g.classList.toggle('yp-pkg-collapsed'); mb.textContent = c ? 'Tüm paketleri göster (' + cnt + ')' : 'Daha az göster'; });
+      g.after(mb);
+    }
+    var box = el('div', 'yp-box yp-appt-box');
+    var nodes = [], n = fr;
+    while (n) { nodes.push(n); n = n.nextElementSibling; }
+    fr.before(box);
+    nodes.forEach(function (x) { box.appendChild(x); });
+    var empty = el('div', 'yp-empty', '<div class="yp-empty-t"></div><div class="yp-empty-d">Uzmanınızın takviminden size uygun bir saat seçerek randevu alabilirsiniz.</div>');
+    box.appendChild(empty);
+    function update() {
+      var cards = [].slice.call(box.querySelectorAll('.p2-appt-card'));
+      var vis = cards.filter(shown).length;
+      var act = fr.querySelector('.p2-filter-btn.active');
+      var lbl = act ? txt(act).replace(/\s*\(\d+\)\s*$/, '') : '';
+      empty.querySelector('.yp-empty-t').textContent = /yakla/i.test(lbl) ? 'Yaklaşan randevunuz yok' : 'Bu filtrede randevu bulunmuyor';
+      empty.style.display = vis ? 'none' : '';
+    }
+    fr.addEventListener('click', function () { setTimeout(update, 60); });
+    update();
+  }
+
+  /* ---------- Etkinlikler: tarih kutusu, sekmeler, tek kart liste ---------- */
+  function layoutEvents(root) {
+    var p = root.querySelector('#p2-panel-5');
+    if (!p || p.querySelector('.yp-evt-box')) return;
+    var cards = [].slice.call(p.querySelectorAll('.p2-evt-card'));
+    if (!cards.length) return;
+    var hint = p.querySelector('.p2-panel-hint');
+    var hintText = txt(hint);
+    if (hint) hint.classList.add('yp-hide');
+    var re = /^(\d{1,2})\s+(\S+)\s+(\d{4})\s+(\d{1,2}:\d{2})(?:\s*-\s*(\d{1,2}:\d{2}))?/;
+    cards.forEach(function (c) {
+      var det = [].slice.call(c.querySelectorAll('.p2-evt-detail')).map(txt);
+      var m = re.exec(det[0] || '');
+      var date = el('div', 'yp-date');
+      if (m) date.innerHTML = '<b>' + m[1] + '</b><span>' + esc(m[2].toLocaleUpperCase('tr')) + '</span><small>' + m[3] + '</small>';
+      else date.innerHTML = '<b>–</b>';
+      c.insertBefore(date, c.firstChild);
+      var time = m ? m[4] + (m[5] ? ' – ' + m[5] : '') : (det[0] || '');
+      var dur = det[1] || '';
+      if (/^\d+$/.test(dur)) dur += ' dk';
+      var host = txt(c.querySelector('.p2-evt-host-link'));
+      var meta = el('div', 'yp-evt-meta');
+      meta.textContent = [time, dur, host].filter(Boolean).join(' · ');
+      var tt = c.querySelector('.p2-evt-top > div') || c.querySelector('.p2-evt-body');
+      tt.appendChild(meta);
+      var b = c.querySelector('[class*="p2-badge"]');
+      if (b && txt(b) === 'Katıldı') b.textContent = 'Katıldınız';
+    });
+    var past = cards.filter(function (c) { return c.classList.contains('p2-evt-past'); }).length;
+    var up = cards.length - past;
+    var pills = el('div', 'p2-filter-row yp-evt-pills');
+    [['up', 'Yaklaşan', up], ['past', 'Katıldıklarım', past]].forEach(function (o) {
+      var b = el('button', 'p2-filter-btn', o[1] + ' <span class="yp-cnt">' + o[2] + '</span>');
+      b.type = 'button'; b.setAttribute('data-k', o[0]);
+      pills.appendChild(b);
+    });
+    var box = el('div', 'yp-box yp-evt-box');
+    cards[0].before(pills);
+    pills.after(box);
+    cards.forEach(function (c) { box.appendChild(c); });
+    var empty = el('div', 'yp-evt-empty', '<div class="yp-empty-t">Yaklaşan etkinliğiniz yok</div><div class="yp-empty-d">Uzmanlarımızın ücretsiz seminerlerine kayıt olduğunuzda burada görünür. ' + esc(hintText) + '</div>');
+    var go = el('a', 'p2-btn p2-btn-primary', 'Seminerlere göz at');
+    go.setAttribute('href', linkTo('/etkinlik', '/tr-TR/etkinlikler'));
+    empty.appendChild(go);
+    box.after(empty);
+    function set(k) {
+      box.setAttribute('data-show', k);
+      [].forEach.call(pills.children, function (b) { b.classList.toggle('active', b.getAttribute('data-k') === k); });
+      var n = k === 'up' ? up : past;
+      box.style.display = n ? '' : 'none';
+      empty.style.display = n ? 'none' : '';
+      empty.querySelector('.yp-empty-t').textContent = k === 'up' ? 'Yaklaşan etkinliğiniz yok' : 'Henüz katıldığınız bir etkinlik yok';
+    }
+    pills.addEventListener('click', function (e) { var b = e.target.closest('button[data-k]'); if (b) set(b.getAttribute('data-k')); });
+    set(up ? 'up' : 'past');
+  }
+
+  /* ---------- Değerlendirmeler: bekleyen kart + tek kart liste ---------- */
+  var RATE = ['Puan seçin', 'Hiç memnun kalmadım', 'Beklentimin altında', 'Fena değil', 'Memnun kaldım', 'Çok memnun kaldım'];
+  function layoutReviews(root) {
+    var p = root.querySelector('#p2-panel-3');
+    if (!p) return;
+    var nw = p.querySelector('.p2-review-new');
+    if (nw && !nw.querySelector('.yp-rev-head')) {
+      var sel = nw.querySelector('select');
+      var opts = sel ? [].filter.call(sel.options, function (o) { return o.value; }) : [];
+      var st = nw.querySelector('.p2-sub-title');
+      if (st) st.classList.add('yp-hide');
+      var head = el('div', 'yp-rev-head');
+      if (opts.length === 1) {
+        var name = txt(opts[0]).split(/\s+[—–-]\s+/)[0].replace(/\s*[—–-]\s*$/, '');
+        sel.value = opts[0].value;
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+        sel.classList.add('yp-hide');
+        head.innerHTML = '<div class="yp-rev-av">' + esc(initials(name)) + '</div><div><div class="yp-kicker">Değerlendirme bekliyor</div><div class="yp-rev-title">' + esc(name) + ' ile görüşmeniz nasıl geçti?</div></div>';
+      } else {
+        head.innerHTML = '<div class="yp-rev-av yp-rev-av-star">★</div><div><div class="yp-kicker">Yorum yaz</div><div class="yp-rev-title">Görüştüğünüz uzmanı seçin, deneyiminizi paylaşın.</div></div>';
+      }
+      var form = nw.querySelector('form') || nw;
+      form.insertBefore(head, form.firstChild);
+      var stars = nw.querySelector('.p2-star-input');
+      if (stars) {
+        var lab = el('span', 'yp-rate-label', RATE[0]);
+        stars.appendChild(lab);
+        stars.addEventListener('click', function (e) {
+          var s = e.target.closest('.p2-star-pick'); if (!s) return;
+          var i = [].indexOf.call(stars.querySelectorAll('.p2-star-pick'), s) + 1;
+          lab.textContent = RATE[i] || '';
+        });
+      }
+      var foot = form.lastElementChild;
+      if (foot && foot.querySelector('button')) {
+        foot.classList.add('yp-rev-foot');
+        foot.insertBefore(el('span', 'yp-rev-note', 'Yorumunuz adınızla birlikte uzmanın profilinde yayınlanır.'), foot.firstChild);
+      }
+    }
+    var cards = [].slice.call(p.querySelectorAll(':scope > .p2-review-card'));
+    if (cards.length && !p.querySelector('.yp-rev-list')) {
+      var h = el('div', 'yp-h3', 'Yaptığınız değerlendirmeler');
+      var box = el('div', 'yp-box yp-rev-list');
+      cards[0].before(h); h.after(box);
+      cards.forEach(function (c) { box.appendChild(c); });
+    }
+  }
+
+  /* ---------- Hesap hareketleri: filtre + dönem seçimi + liste tek kartta ---------- */
+  function layoutTx(root) {
+    var p = root.querySelector('#p2-panel-7');
+    if (!p || p.querySelector('.yp-tx-box')) return;
+    var list = p.querySelector(':scope > .p2-tx-list');
+    var rows = [].slice.call(p.querySelectorAll(':scope > .p2-filter-row'));
+    if (!list || !rows.length) return;
+    var period = rows.filter(function (r) { return /Gün/.test(txt(r)); })[0];
+    var type = rows.filter(function (r) { return r !== period; })[0];
+    var box = el('div', 'yp-box yp-tx-box'), bar = el('div', 'yp-tx-bar');
+    rows[0].before(box);
+    box.appendChild(bar);
+    if (type) bar.appendChild(type);
+    if (period) {
+      var s = el('select', 'yp-period');
+      [].forEach.call(period.querySelectorAll('.p2-filter-btn'), function (b, i) {
+        var o = el('option'); o.value = i; o.textContent = txt(b); if (b.classList.contains('active')) o.selected = true; s.appendChild(o);
+      });
+      s.addEventListener('change', function () { var b = period.querySelectorAll('.p2-filter-btn')[+s.value]; if (b) b.click(); });
+      bar.appendChild(s);
+      period.classList.add('yp-hide');
+      box.appendChild(period);
+    }
+    box.appendChild(list);
+  }
+
+  /* ---------- Kuponlar ---------- */
+  function layoutCoupons(root) {
+    var p = root.querySelector('#p2-panel-11');
+    if (!p) return;
+    var f = p.querySelector('.p2-coupon-add-form');
+    if (f && !f.querySelector('.yp-label')) f.insertBefore(el('label', 'yp-label', 'Kupon kodu ekle'), f.firstChild);
+    [].forEach.call(p.querySelectorAll(':scope > .p2-card'), function (c) {
+      if (!c.classList.contains('p2-coupon-add-card') && c.querySelector('.p2-coupon-row')) c.classList.add('yp-plain');
+    });
+  }
+
+  /* ---------- Fatura: sekme + form tek kartta ---------- */
+  function layoutBilling(root) {
+    var p = root.querySelector('#p2-panel-9');
+    if (!p || p.querySelector('.yp-bill-card')) return;
+    var tabs = p.querySelector(':scope > .p2-billing-tabs'), form = p.querySelector(':scope > form');
+    if (!tabs || !form) return;
+    var card = el('div', 'yp-bill-card');
+    tabs.before(card); card.appendChild(tabs); card.appendChild(form);
+  }
+
+  /* ---------- Hesap ayarları: silme kartı açıklaması ---------- */
+  function layoutAccount(root) {
+    var d = root.querySelector('#p2-panel-8 .p2-danger-card');
+    if (d && !d.querySelector('.yp-danger-desc')) {
+      var h = d.querySelector('.p2-danger-title');
+      if (h) h.after(el('p', 'yp-danger-desc', 'Hesabınız ve tüm verileriniz kalıcı olarak silinir. Bu işlem geri alınamaz.'));
+    }
+  }
+
+  /* ---------- Özet sekmesi ---------- */
+  var I_HOME = 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z';
+  var I_CAL = 'M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z';
+  var MONTHS = { oca: 0, 'şub': 1, mar: 2, nis: 3, may: 4, haz: 5, tem: 6, 'ağu': 7, eyl: 8, eki: 9, kas: 10, ara: 11 };
+  function num(s) { return parseInt(String(s).replace(/[^\d-]/g, ''), 10) || 0; }
+  function fmt(n) { return Number(n).toLocaleString('tr-TR'); }
+  function parseDate(s) {
+    var m = /(\d{1,2})\s+(\S+)\s+(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/.exec(s || '');
+    if (!m) return null;
+    var mo = MONTHS[m[2].toLocaleLowerCase('tr').slice(0, 3)];
+    return mo == null ? null : new Date(+m[3], mo, +m[1], +(m[4] || 0), +(m[5] || 0));
+  }
+  function dayPart(s) { var m = /\d{1,2}\s+\S+\s+\d{4}/.exec(s || ''); return m ? m[0] : ''; }
+  function goTab(root, n) { var it = root.querySelector('.p2-nav-item[data-tab="' + n + '"]'); if (it) it.click(); }
+  function dashBase() { return location.pathname.replace(/(dashboard\/).*$/, '$1'); }
+  var cache = {};
+  function fetchDoc(path) {
+    if (!cache[path]) {
+      cache[path] = fetch(dashBase() + path, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then(function (t) { return new DOMParser().parseFromString(t, 'text/html'); })
+        .catch(function (e) { delete cache[path]; throw e; });
+    }
+    return cache[path];
+  }
+
+  function setupSummary(root) {
+    var nav = root.querySelector('.p2-sidebar-nav'), content = root.querySelector('.p2-content');
+    if (!nav || !content || nav.querySelector('.yp-nav-ozet')) return;
+    var item = el('div', 'p2-nav-item yp-nav-ozet', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + I_HOME + '"/></svg><span class="p2-nav-label">Özet</span>');
+    item.setAttribute('data-tab', 'yp-ozet');
+    nav.insertBefore(item, nav.firstChild);
+    var panel = el('div', 'p2-panel yp-ozet');
+    panel.id = 'p2-panel-ozet';
+    content.appendChild(panel);
+    function show() {
+      [].forEach.call(root.querySelectorAll('.p2-nav-item'), function (n) { n.classList.remove('active'); });
+      [].forEach.call(content.querySelectorAll('.p2-panel'), function (p) { p.classList.remove('active'); });
+      item.classList.add('active'); panel.classList.add('active');
+      renderSummary(root, panel);
+    }
+    item.addEventListener('click', show);
+    nav.addEventListener('click', function (e) {
+      var it = e.target.closest('.p2-nav-item');
+      if (it && it !== item) { item.classList.remove('active'); panel.classList.remove('active'); }
+    });
+    panel.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-go]'); if (!b) return;
+      goTab(root, b.getAttribute('data-go'));
+      if (b.hasAttribute('data-gsm')) setTimeout(function () {
+        var g = root.querySelector('#p2-panel-8 .p2-iti-wrap');
+        if (g) g.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 150);
+    });
+    var act = root.querySelector('.p2-nav-item.active');
+    if (!act || act.getAttribute('data-tab') === '0') show();
+  }
+
+  function renderSummary(root, panel) {
+    var first = txt(root.querySelector('.p2-sidebar-info h3')).split(' ')[0];
+    var rem = 0;
+    [].forEach.call(root.querySelectorAll('#p2-panel-0 .p2-pkg-remaining'), function (e) { rem += num(txt(e)); });
+    var ups = [].slice.call(root.querySelectorAll('#p2-panel-0 .p2-appt-card[data-status="upcoming"]'));
+    ups.sort(function (a, b) {
+      var da = parseDate(txt(a.querySelector('.p2-appt-time'))), db = parseDate(txt(b.querySelector('.p2-appt-time')));
+      return (da ? da.getTime() : Infinity) - (db ? db.getTime() : Infinity);
+    });
+    var nx = ups[0];
+    var gw = root.querySelector('#p2-panel-8 .p2-iti-wrap');
+    var grp = gw && gw.closest('.p2-form-group');
+    var ver = grp && grp.querySelector(':scope > .p2-verified');
+    var phoneOk = !grp || (ver && shown(ver));
+
+    var h = '';
+    h += '<div class="yp-ozet-head"><h2 class="p2-panel-title">Merhaba ' + esc(first) + '</h2><p class="yp-sub">Randevularınız, seans haklarınız ve hesabınızla ilgili güncel durum burada.</p></div>';
+    h += '<div class="yp-oc-grid">';
+    h += '<div class="yp-oc yp-oc-main"><div class="yp-oc-l">Kalan seans</div><div class="yp-oc-v">' + fmt(rem) + '</div><div class="yp-oc-d">' + (rem ? 'Kullanmadığınız seans hakkınız var.' : 'Şu an kullanılabilir seans hakkınız yok.') + '</div><button type="button" class="yp-oc-btn" data-go="0">' + (rem ? 'Randevu planla' : 'Randevulara git') + '</button></div>';
+    h += '<div class="yp-oc" data-k="credit"><div class="yp-oc-l">Hediye görüşmeler</div><div class="yp-oc-v">…</div><div class="yp-oc-d">Yükleniyor…</div><button type="button" class="yp-oc-link" data-go="7">Hareketleri gör →</button></div>';
+    h += '<div class="yp-oc" data-k="rev"><div class="yp-oc-l">Değerlendirme bekliyor</div><div class="yp-oc-n">…</div><div class="yp-oc-d"></div><button type="button" class="yp-oc-link" data-go="3">Değerlendir →</button></div>';
+    h += '</div>';
+    h += '<div class="yp-oc-wide"><div class="yp-oc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + I_CAL + '"/></svg></div><div class="yp-oc-wt">';
+    if (nx) {
+      var badge = nx.querySelector('[class*="p2-badge"]');
+      h += '<div class="yp-oc-wh">Sıradaki randevunuz</div><div class="yp-oc-wd"><b>' + esc(txt(nx.querySelector('.p2-appt-name'))) + '</b> · ' + esc(txt(nx.querySelector('.p2-appt-time'))) +
+        (badge ? ' <span class="' + esc(badge.className) + '">' + esc(txt(badge)) + '</span>' : '') + '</div></div><button type="button" class="yp-oc-soft" data-go="0">Randevulara git</button></div>';
+    } else {
+      h += '<div class="yp-oc-wh">Planlanmış bir randevunuz yok</div><div class="yp-oc-wd">Seans hakkınızı kullanmak için uzmanınızın takviminden size uygun bir saat seçin.</div></div><button type="button" class="yp-oc-soft" data-go="0">Uygun saatleri gör</button></div>';
+    }
+    if (!phoneOk) {
+      h += '<div class="yp-oc-warn"><div class="yp-oc-wt"><div class="yp-oc-wh">Telefon numaranız henüz doğrulanmadı</div><div class="yp-oc-wd">Doğrulanmış numara, randevunuzla ilgili bir değişiklik olduğunda size hızla ulaşmamızı sağlar.</div></div><button type="button" class="yp-oc-warn-btn" data-go="8" data-gsm>Şimdi doğrula</button></div>';
+    }
+    panel.innerHTML = h;
+
+    var cc = panel.querySelector('[data-k="credit"]');
+    fetchDoc('spending/').then(function (d) {
+      /* Tanımlanan: yalnızca "Hediye" etiketli yüklemeler (düzeltme kayıtları dahil, net toplam).
+         Kalan: platformun "Mevcut Kredi" değeri (Yuvadan'da tüm kredi hediye yüklemesinden gelir).
+         Kullanılan: tanımlanan − kalan. */
+      var given = 0, cur = null;
+      [].forEach.call(d.querySelectorAll('.p2-tx-row[data-dir="topup"]'), function (r) {
+        if (txt(r.querySelector('.p2-tx-label')) === 'Hediye') given += num(txt(r.querySelector('.p2-tx-credits')));
+      });
+      [].forEach.call(d.querySelectorAll('.p2-summary-card'), function (c) {
+        if (/Mevcut/i.test(txt(c.querySelector('.p2-sc-label')))) cur = num(txt(c.querySelector('.p2-sc-value')));
+      });
+      var left = Math.max(0, Math.min(cur == null ? given : cur, given));
+      var used = Math.max(0, given - left);
+      cc.querySelector('.yp-oc-v').textContent = fmt(left);
+      cc.querySelector('.yp-oc-d').textContent = given > 0
+        ? 'Toplam ' + fmt(given) + ' hediye kredi tanımlandı, ' + fmt(used) + ' kredi kullanıldı.'
+        : 'Henüz tanımlanmış hediye görüşmeniz yok.';
+    }).catch(function () { cc.querySelector('.yp-oc-v').textContent = '–'; cc.querySelector('.yp-oc-d').textContent = 'Bilgi şu an alınamadı.'; });
+
+    var rc = panel.querySelector('[data-k="rev"]');
+    fetchDoc('reviews/').then(function (d) {
+      var sel = d.querySelector('select');
+      var opts = sel ? [].filter.call(sel.options, function (o) { return o.value; }) : [];
+      if (!opts.length) {
+        rc.querySelector('.yp-oc-n').textContent = 'Bekleyen değerlendirme yok';
+        rc.querySelector('.yp-oc-d').textContent = 'Görüştüğünüz uzmanların hepsini değerlendirdiniz.';
+        rc.querySelector('.yp-oc-link').style.display = 'none';
+        return;
+      }
+      var name = txt(opts[0]).split(/\s+[—–-]\s+/)[0].replace(/\s*[—–-]\s*$/, '');
+      var done = [].filter.call(root.querySelectorAll('#p2-panel-0 .p2-appt-card[data-status="completed"]'), function (c) { return txt(c.querySelector('.p2-appt-name')) === name; })[0];
+      var day = done ? dayPart(txt(done.querySelector('.p2-appt-time'))) : '';
+      rc.querySelector('.yp-oc-n').textContent = name;
+      rc.querySelector('.yp-oc-d').textContent = (day ? day + ' tarihli görüşmeniz' : 'Görüşmeniz') + ' nasıl geçti?' + (opts.length > 1 ? ' (+' + (opts.length - 1) + ' uzman daha)' : '');
+    }).catch(function () { rc.querySelector('.yp-oc-n').textContent = '–'; rc.querySelector('.yp-oc-d').textContent = 'Bilgi şu an alınamadı.'; });
+  }
+
+  /* ---------- Mobil: Hesabım menüsü → sekme → geri ---------- */
+  function setupMobile(root) {
+    if (root.classList.contains('yp-mflow')) return;
+    var content = root.querySelector('.p2-content'), nav = root.querySelector('.p2-sidebar-nav');
+    if (!content || !nav) return;
+    root.classList.add('yp-mflow', 'yp-m-menu');
+    var mq = window.matchMedia('(max-width: 768px)');
+    var back = el('button', 'yp-back', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Hesabım');
+    back.type = 'button';
+    content.insertBefore(back, content.firstChild);
+    function top() { if (mq.matches) window.scrollTo(0, Math.max(0, root.getBoundingClientRect().top + window.pageYOffset - 120)); }
+    back.addEventListener('click', function () { root.classList.add('yp-m-menu'); top(); });
+    nav.addEventListener('click', function (e) {
+      if (!e.target.closest('.p2-nav-item')) return;
+      root.classList.remove('yp-m-menu');
+      if (mq.matches) {
+        var sb = root.querySelector('.p2-sidebar');
+        if (sb) sb.classList.remove('open');
+        document.body.style.overflow = '';
+        top();
+      }
+    });
+  }
+
+  function apply(root) {
+    addLogout(root); renameTx(root); addSubs(root); addCopy(root); addPwToggle(root);
+    var fns = [setupSummary, setupMobile, layoutAppts, layoutEvents, layoutReviews, layoutTx, layoutCoupons, layoutBilling, layoutAccount];
+    fns.forEach(function (f) { try { f(root); } catch (e) { if (window.console) console.warn('yp', f.name, e); } });
+  }
+
+  function init() {
+    var root = document.querySelector('.profile2-dashboard');
+    if (!root) return;
+    loadFont();
+    apply(root);
+    var content = root.querySelector('.p2-content') || root;
+    var queued = false;
+    new MutationObserver(function () {
+      if (queued) return; queued = true;
+      requestAnimationFrame(function () { queued = false; apply(root); });
+    }).observe(content, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
