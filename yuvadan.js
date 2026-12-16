@@ -2461,8 +2461,19 @@ $('.child-card-2').wrap('<a href="/hizmetler/teknolojik-ve-akademik-danismanlik"
         if (g) g.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }, 150);
     });
-    var act = root.querySelector('.p2-nav-item.active');
-    if (!act || act.getAttribute('data-tab') === '0') show();
+    /* Profil ilk açıldığında Özet gelsin. Platform kendi varsayılan sekmesini (Randevular)
+       bizden sonra seçebildiği için kontrol sayfa yüklendikten sonra da tekrarlanır;
+       kullanıcı bir sekmeye tıkladıysa dokunulmaz. */
+    var touched = false;
+    nav.addEventListener('click', function (e) { if (e.isTrusted) touched = true; }, true);
+    function preferSummary() {
+      if (touched) return;
+      var act = root.querySelector('.p2-nav-item.active:not(.yp-nav-ozet)');
+      if (!act || act.getAttribute('data-tab') === '0') show();
+    }
+    preferSummary();
+    if (document.readyState === 'complete') setTimeout(preferSummary, 300);
+    else window.addEventListener('load', function () { preferSummary(); setTimeout(preferSummary, 300); });
   }
 
   function renderSummary(root, panel) {
