@@ -2916,6 +2916,27 @@ $('.child-card-2').wrap('<a href="/hizmetler/teknolojik-ve-akademik-danismanlik"
     var diff = Math.round((d - n) / 864e5), md = d.getDate() + ' ' + MONTHS[d.getMonth()];
     return (diff === 0 ? 'Bugün' : diff === 1 ? 'Yarın' : DAYS[d.getDay()]) + ', ' + md;
   }
+  function buildPanel(c, slots, dateTxt, url) {
+    var R = el('div', 'yz-r');
+    if (slots.length) {
+      var m = dateTxt.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/), dt = m ? new Date(+m[3], +m[2] - 1, +m[1]) : null;
+      var dh = el('div', 'yz-dh');
+      if (dt) { var db = el('div', 'yz-db'); db.appendChild(el('small', '', MONTHS[dt.getMonth()].slice(0, 3))); db.appendChild(el('em', '', String(dt.getDate()))); dh.appendChild(db); }
+      var dtx = el('div', 'yz-dt'); dtx.appendChild(el('small', '', 'En yakın müsaitlik')); dtx.appendChild(el('b', '', dt ? relDay(dt) : dateTxt.trim())); dh.appendChild(dtx);
+      R.appendChild(dh);
+      var sl = el('div', 'yz-sl'); sl.appendChild(el('span', '', 'Saat seçin'));
+      var grid = el('div', 'yz-slots'); slots.forEach(function (s) { grid.appendChild(s); }); sl.appendChild(grid); R.appendChild(sl);
+      var ba = el('div', 'yz-ba'), cta = el('a', 'yz-cta'); cta.href = url; cta.innerHTML = 'Randevu Al <span class="yz-ar">→</span>';
+      ba.appendChild(cta); var ot = el('a', 'yz-other', 'Diğer gün ve saatler ›'); ot.href = url; ba.appendChild(ot); R.appendChild(ba);
+      c.__yz = { cta: cta, dt: dt };
+    } else {
+      var na = el('div', 'yz-na'), ic = el('div', 'yz-na-i'); ic.innerHTML = CAL_SVG; na.appendChild(ic);
+      var tx = el('div'); tx.appendChild(el('b', '', 'Uzmanın şu an müsaitliği bulunmuyor.')); tx.appendChild(el('span', '', 'Uzmanlık alanlarını ve yorumları görmek için profilini inceleyebilirsiniz.')); na.appendChild(tx);
+      R.appendChild(na);
+      var b2 = el('a', 'yz-cta yz-out'); b2.href = url; b2.innerHTML = 'Uzman Profilini İncele <span class="yz-ar">→</span>'; R.appendChild(b2);
+    }
+    return R;
+  }
   function buildCard(c) {
     if (c.dataset.yz2) return; c.dataset.yz2 = 1;
     var av = $('.av2-card-avatar-wrap', c), nmA = $('.av2-card-name a', c), nm = nmA ? nmA.textContent.trim() : '';
@@ -2947,24 +2968,7 @@ $('.child-card-2').wrap('<a href="/hizmetler/teknolojik-ve-akademik-danismanlik"
     var more = el('a', 'yz-more', nm + ' hakkında daha fazla bilgi ›'); more.href = url; info.appendChild(more);
     L.appendChild(info);
 
-    var R = el('div', 'yz-r');
-    if (slots.length) {
-      var m = dateTxt.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/), dt = m ? new Date(+m[3], +m[2] - 1, +m[1]) : null;
-      var dh = el('div', 'yz-dh');
-      if (dt) { var db = el('div', 'yz-db'); db.appendChild(el('small', '', MONTHS[dt.getMonth()].slice(0, 3))); db.appendChild(el('em', '', String(dt.getDate()))); dh.appendChild(db); }
-      var dtx = el('div', 'yz-dt'); dtx.appendChild(el('small', '', 'En yakın müsaitlik')); dtx.appendChild(el('b', '', dt ? relDay(dt) : dateTxt.trim())); dh.appendChild(dtx);
-      R.appendChild(dh);
-      var sl = el('div', 'yz-sl'); sl.appendChild(el('span', '', 'Saat seçin'));
-      var grid = el('div', 'yz-slots'); slots.forEach(function (s) { grid.appendChild(s); }); sl.appendChild(grid); R.appendChild(sl);
-      var ba = el('div', 'yz-ba'), cta = el('a', 'yz-cta'); cta.href = url; cta.innerHTML = 'Randevu Al <span class="yz-ar">→</span>';
-      ba.appendChild(cta); var ot = el('a', 'yz-other', 'Diğer gün ve saatler ›'); ot.href = url; ba.appendChild(ot); R.appendChild(ba);
-      c.__yz = { cta: cta, dt: dt };
-    } else {
-      var na = el('div', 'yz-na'), ic = el('div', 'yz-na-i'); ic.innerHTML = CAL_SVG; na.appendChild(ic);
-      var tx = el('div'); tx.appendChild(el('b', '', 'Uzmanın şu an müsaitliği bulunmuyor.')); tx.appendChild(el('span', '', 'Uzmanlık alanlarını ve yorumları görmek için profilini inceleyebilirsiniz.')); na.appendChild(tx);
-      R.appendChild(na);
-      var b2 = el('a', 'yz-cta yz-out'); b2.href = url; b2.innerHTML = 'Uzman Profilini İncele <span class="yz-ar">→</span>'; R.appendChild(b2);
-    }
+    var R = buildPanel(c, slots, dateTxt, url);
     [].slice.call(c.children).forEach(function (x) { x.classList.add('yz-orig'); });
     c.appendChild(L); c.appendChild(R); c.classList.add('yz2'); c.removeAttribute('onclick'); c.onclick = null;
   }
@@ -2972,7 +2976,7 @@ $('.child-card-2').wrap('<a href="/hizmetler/teknolojik-ve-akademik-danismanlik"
 
   /* ---------- Saat seç -> Randevuyu Onayla -> platformun kendi tıklaması ---------- */
   function setCta(card) {
-    var z = card.__yz; if (!z) return; var sel = $('.av2-slot-btn.yz-sel', card);
+    var z = card && card.__yz; if (!z) return; var sel = $('.av2-slot-btn.yz-sel', card);
     if (!sel) { z.cta.className = 'yz-cta'; z.cta.innerHTML = 'Randevu Al <span class="yz-ar">→</span>'; return; }
     z.cta.className = 'yz-cta yz-pk';
     var sm = (z.dt ? relDay(z.dt) : '') + ' · ' + sel.textContent.trim();
@@ -2982,18 +2986,61 @@ $('.child-card-2').wrap('<a href="/hizmetler/teknolojik-ve-akademik-danismanlik"
   document.addEventListener('click', function (e) {
     if (window.__yzGo) return;
     var s = e.target.closest && e.target.closest('.av2-slot-btn');
-    if (s) {
+    /* yalnızca bizim yeniden tasarladığımız kartlar; diğer her yerde platformun kendi davranışı çalışır */
+    var c = s && s.closest('.av2-card.yz2, .av2-card-grid.yz3');
+    if (s && c) {
       e.preventDefault(); e.stopImmediatePropagation();
-      var c = s.closest('.av2-card'), was = s.classList.contains('yz-sel');
+      var was = s.classList.contains('yz-sel');
       $$('.av2-slot-btn', c).forEach(function (x) { x.classList.remove('yz-sel'); });
       if (!was) s.classList.add('yz-sel'); setCta(c); return;
     }
     var b = e.target.closest && e.target.closest('a.yz-cta.yz-pk');
     if (b) {
-      var card = b.closest('.av2-card'), sel = $('.av2-slot-btn.yz-sel', card);
+      var card = b.closest('.av2-card.yz2, .av2-card-grid.yz3'), sel = card && $('.av2-slot-btn.yz-sel', card);
       if (sel) { e.preventDefault(); e.stopImmediatePropagation(); window.__yzGo = true; try { sel.click(); } finally { window.__yzGo = false; } }
     }
   }, true);
+
+
+  /* ---------- Kategori sayfaları: .av2-card-grid kartları ---------- */
+  function buildGridCard(c) {
+    if (c.dataset.yz3) return; c.dataset.yz3 = 1;
+    var av = $('.av2-card-avatar-wrap', c), nmA = $('.av2-card-name a', c), nm = nmA ? nmA.textContent.trim() : '';
+    var ctaO = $('.av2-card-cta', c);
+    var url = nmA ? nmA.getAttribute('href') : av ? av.getAttribute('href') : ctaO ? ctaO.getAttribute('href') : '#';
+    var title = (($('.av2-card-title', c) || {}).textContent || '').trim();
+    var exp = ($('.av2-badge-experience', c) || {}).textContent || '';
+    var prEl = $('.av2-badge-price', c), pr = (prEl && getComputedStyle(prEl).display !== 'none') ? prEl.textContent.trim() : '';
+    var tags = $('.av2-card-tags', c), slots = $$('.av2-slot-btn', c);
+    var dateTxt = ($('.av2-card-availability-date', c) || {}).textContent || '';
+    var cats = $$('b', tags || document.createElement('div')).map(function (b) { return b.textContent.trim(); }).filter(Boolean);
+    cats = cats.filter(function (x, i) { return cats.indexOf(x) === i; });
+
+    var T = el('div', 'yz3-top'), H = el('div', 'yz3-head'), AV = el('a', 'yz-av'); AV.href = url;
+    var img = $('img', c); if (img) AV.appendChild(img);
+    var bd = $('.av2-card-verified-badge', c); if (bd) AV.appendChild(bd);
+    H.appendChild(AV);
+    var hd = el('div', 'yz-head'), a = el('a', 'yz-nm', nm); a.href = url; hd.appendChild(a);
+    if (title) hd.appendChild(el('div', 'yz3-title', title));
+    var en = exp.match(/\d+/), meta = el('div', 'yz3-meta');
+    if (en) meta.appendChild(el('span', 'yz-ex', en[0] + ' yıl deneyim'));
+    if (pr) meta.appendChild(el('span', 'yz-pr', pr));
+    if (meta.children.length) hd.appendChild(meta);
+    H.appendChild(hd); T.appendChild(H);
+    if (cats.length) { var ci = el('div', 'yz-cats-i'); cats.forEach(function (x) { ci.appendChild(el('span', '', x)); }); T.appendChild(ci); }
+
+    var R = buildPanel(c, slots, dateTxt, url);
+    [].slice.call(c.children).forEach(function (x) { x.classList.add('yz-orig'); });
+    c.appendChild(T); c.appendChild(R); c.classList.add('yz3'); c.removeAttribute('onclick'); c.onclick = null;
+  }
+  function buildGrid() { $$('.av2-card-grid').forEach(buildGridCard); }
+  function initGrid() {
+    if (!$('.av2-card-grid')) return;
+    if (!$('link[data-yz-font]')) { var lk = el('link'); lk.rel = 'stylesheet'; lk.setAttribute('data-yz-font', 1); lk.href = 'https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap'; document.head.appendChild(lk); }
+    buildGrid();
+    var host = ($('.av2-cards-grid') || {}).parentNode || document.body;
+    if (window.MutationObserver) { var t; new MutationObserver(function () { cancelAnimationFrame(t); t = requestAnimationFrame(buildGrid); }).observe(host, { childList: true, subtree: true }); }
+  }
 
   function sig() { return location.search + '|' + $$('.av2-card').map(function (c) { return c.id; }).join(',') + '|' + $$('#pagination a.page-link').length; }
   function init() {
@@ -3007,5 +3054,6 @@ $('.child-card-2').wrap('<a href="/hizmetler/teknolojik-ve-akademik-danismanlik"
       }).observe(lay, { childList: true, subtree: true });
     }
   }
-  if (document.readyState !== 'loading') init(); else document.addEventListener('DOMContentLoaded', init);
+  function boot() { init(); initGrid(); }
+  if (document.readyState !== 'loading') boot(); else document.addEventListener('DOMContentLoaded', boot);
 })();
