@@ -2671,33 +2671,41 @@ $('.child-card-2').wrap('<a href="/hizmetler/teknolojik-ve-akademik-danismanlik"
     });
     return out;
   }
+  function groupTopics(ul, groups) {
+    if (ul.dataset.yzg) return; ul.dataset.yzg = 1;
+    /* filtre listesini blok blok oku: "... İçin" kayıtları blok başlığıdır */
+    var cur = null, info = [];
+    $$(':scope > li', ul).forEach(function (li) {
+      var nm = labelText(li.querySelector('input')), t = tr(nm);
+      li.classList.add('yz-hide');
+      if (/ için$/.test(t)) { cur = stem(nm); return; }
+      info.push({ li: li, name: t, block: cur, used: false });
+    });
+    groups.forEach(function (gr) {
+      var found = [];
+      gr.items.forEach(function (it) {
+        var c = info.filter(function (x) { return !x.used && x.name === tr(it); });
+        var pick = c.filter(function (x) { return x.block === gr.col; })[0] || c.filter(function (x) { return x.block === null; })[0] || c[0];
+        if (pick) { pick.used = true; found.push(pick.li); }
+      });
+      if (!found.length) return;
+      ul.appendChild(el('li', 'yz-grp', gr.title));
+      found.forEach(function (li) { li.classList.remove('yz-hide'); ul.appendChild(li); });
+    });
+    info.forEach(function (x) { if (!x.used) ul.appendChild(x.li); });
+    var q = ul.parentNode.querySelector('.yz-lsearch'); if (q && q.value) fire(q, ['input']);
+  }
   function buildTopics() {
     var g = groupOf('category[]'); if (!g) return;
     var body = section(g, 'Şu konuda yardıma ihtiyacım var', true, function () { return $$('input[name="category[]"]:checked', g).length; });
     var ul = $('.av2-multiselect-list', g); if (!ul || !body) return;
-    var groups = menuGroups();
-    if (groups.length) {
-      /* filtre listesini blok blok oku: "... İçin" kayıtları blok başlığıdır */
-      var cur = null, info = [];
-      $$(':scope > li', ul).forEach(function (li) {
-        var nm = labelText(li.querySelector('input')), t = tr(nm);
-        li.classList.add('yz-hide');
-        if (/ için$/.test(t)) { cur = stem(nm); return; }
-        info.push({ li: li, name: t, block: cur, used: false });
-      });
-      groups.forEach(function (gr) {
-        var found = [];
-        gr.items.forEach(function (it) {
-          var c = info.filter(function (x) { return !x.used && x.name === tr(it); });
-          var pick = c.filter(function (x) { return x.block === gr.col; })[0] || c.filter(function (x) { return x.block === null; })[0] || c[0];
-          if (pick) { pick.used = true; found.push(pick.li); }
-        });
-        if (!found.length) return;
-        ul.appendChild(el('li', 'yz-grp', gr.title));
-        found.forEach(function (li) { li.classList.remove('yz-hide'); ul.appendChild(li); });
-      });
-      info.forEach(function (x) { if (!x.used) ul.appendChild(x.li); });
-    }
+    /* Hizmetler menüsü sayfa açıldıktan sonra JS ile oluşturuluyor: hazır olana kadar bekle (en fazla ~15 sn) */
+    var tries = 0;
+    (function wait() {
+      var groups = menuGroups();
+      if (groups.length) { groupTopics(ul, groups); return; }
+      if (++tries < 75) setTimeout(wait, 200);
+    })();
     addSearch(body, ul, 'Konu ara, örn. uyku', 'konu');
   }
   function buildTitles() {
