@@ -579,6 +579,7 @@ $(document).ready(function() {
 
 let speed = 0.5; // px/frame -> hızı buradan değiştir (ör: 0.5 = yavaş, 3 = hızlı)
 let slider = document.getElementById("instSlider");
+if (!slider) return; // slider olmayan sayfalarda hata vermesin
 let pos = 0;
 let paused = false;
 
@@ -998,4 +999,318 @@ $(document).ready(function () {
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
+})();
+
+/* =====================================================================
+   FitKültür · Hesaplama Araçları
+   - Ana sayfa (.fkh) ve araç sayfaları (.fkt) HTML olarak TinyMCE'de durur.
+   - Bu kod sadece: videolar, SSS aç/kapa, hesaplama, sonuç ekranı.
+   ===================================================================== */
+
+/* Videolar: YouTube, Vimeo ya da .mp4 linki. Boş bırakılan video sayfada gösterilmez. */
+window.FK_VIDEOS = window.FK_VIDEOS || {
+  intro:            'https://youtu.be/oUlhSNFIMls', /* Hesaplama Araçları genel tanıtım */
+  bmi_zayif:        'https://youtu.be/WuRJMD0Re3M', /* BMI · Düşük kilolu */
+  bmi_saglikli:     '', /* yakında */
+  bmi_fazla_kilolu: '', /* yakında */
+  bmi_obez:         '', /* yakında */
+  yag_atletik:      'https://youtu.be/UMy0z_Sx7RA',
+  yag_fit:          'https://youtu.be/SG2_IqUFF3Q',
+  yag_ortalama:     'https://youtu.be/Zx0d8E2d6fE',
+  yag_yuksek:       'https://youtu.be/TBKBImlZirE',
+  tdee_yag_yakmak:  '', /* yakında */
+  tdee_korumak:     '', /* yakında */
+  tdee_kas_kazanmak:''  /* yakında */
+};
+/* Öneri linkleri */
+window.FK_LINKS = window.FK_LINKS || {
+  ders:      { title: 'Bire Bir Dersler', url: '/uzmanlar', icon: 'fa-user-friends', text: 'Eğitmeninle bire bir; sana özel program ve yakın takip.', cta: 'Eğitmenleri incele' },
+  fitness:   { title: 'Online Fitness Kampı', url: '/paketler/?tags=online', icon: 'fa-dumbbell', text: 'Kuvvet ve kardiyo antrenmanını birleştiren, koç eşliğinde online grup programı.', cta: 'Programı incele' },
+  pilates:   { title: 'Online Pilates Kampı', url: '/paketler/?tags=pilates', icon: 'fa-spa', text: 'Sıkılaşma, duruş ve esneklik odaklı online pilates programı.', cta: 'Programı incele' },
+  baslangic: { title: 'Online Güvenli Fit Başlangıç Kampı', url: '/paketler/?tags=baslangic', icon: 'fa-shoe-prints', text: 'Eklemleri yormayan, düşük etkili hareketlerle güvenli bir başlangıç programı.', cta: 'Programı incele' },
+  beslenme:  { title: 'Beslenme Danışmanlığı', url: '/beslenme-danismanligi', icon: 'fa-apple-alt', text: 'Diyetisyeninle sonucuna ve hedefine göre kişisel beslenme planı.', cta: 'Danışmanlığı incele' }
+};
+/* Sonuca göre öneriler */
+window.FK_RECO = window.FK_RECO || {
+  bmi_zayif: ['ders', 'pilates'],   bmi_saglikli: ['ders', 'pilates'],
+  bmi_fazla_kilolu: ['ders', 'baslangic'], bmi_obez: ['beslenme'],
+  yag_atletik: ['ders', 'pilates'], yag_fit: ['ders', 'pilates'],
+  yag_ortalama: ['ders', 'fitness'], yag_yuksek: ['beslenme'],
+  tdee_yag_yakmak: ['ders', 'fitness'], tdee_korumak: ['ders', 'pilates'], tdee_kas_kazanmak: ['ders', 'fitness']
+};
+
+(function () {
+  'use strict';
+  if (window.__fkHesaplama) return; window.__fkHesaplama = 1;
+
+  var WA = 'https://wa.me/905456776882';
+  var TOOL_NAME = { bmi: 'BMI', yag: 'Yağ Oranı', bmr: 'BMR ve TDEE' };
+  var TONE = { blue: ['#E4EEF9', '#1D4F86', '#9FC3E8'], green: ['#E3F4E8', '#1F6B3A', '#6CC48A'], amber: ['#FCEFD9', '#8A5206', '#F2B45A'], red: ['#FBE3E3', '#9B2424', '#E46A6A'] };
+  var RANGE = { h: [100, 250], w: [25, 300], age: [15, 100], neck: [20, 70], waist: [40, 200], hip: [50, 200] };
+  var INPUTMODE = { h: 'numeric', age: 'numeric', w: 'decimal', neck: 'decimal', waist: 'decimal', hip: 'decimal' };
+  var ACT = [1.2, 1.375, 1.55, 1.725, 1.9];
+  var GOALS = [['yak', 'Yağ yakmak', 0.8, 'tdee_yag_yakmak'], ['koru', 'Kilomu korumak', 1, 'tdee_korumak'], ['kas', 'Kas kazanmak', 1.1, 'tdee_kas_kazanmak']];
+  var TIPS = {
+    k: 'Mezurayı yere paralel tut, sıkma. Bel: göbeğin 2–3 parmak üstündeki en ince nokta. Kalça: en geniş nokta. Nefesini verdikten sonra ölç.',
+    e: 'Mezurayı yere paralel tut, sıkma. Bel: göbek hizasından ölç. Karnını içine çekme, nefesini verdikten sonra ölç.'
+  };
+
+  function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return [].slice.call((r || document).querySelectorAll(s)); }
+  function icon(c) { var i = el('i', c.indexOf('fab ') === 0 ? c : 'fas ' + c); i.setAttribute('aria-hidden', 'true'); return i; }
+  function fmt(n, d) { return n.toFixed(d).replace('.', ','); }
+  function kcal(n) { return Math.round(n).toLocaleString('tr-TR'); }
+  function num(v) { v = String(v || '').replace(',', '.').trim(); return v === '' ? NaN : parseFloat(v); }
+  function isMobile() { return window.matchMedia('(max-width: 900px)').matches; }
+  function scrollToEl(n) {
+    var hd = $('header'), off = hd ? Math.max(0, hd.getBoundingClientRect().bottom) : 0;
+    window.scrollTo({ top: n.getBoundingClientRect().top + window.pageYOffset - off - 12, behavior: 'smooth' });
+  }
+
+  /* ---------------- video ---------------- */
+  function parseVideo(url) {
+    if (!url) return null;
+    var m = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/);
+    if (m) return { type: 'iframe', src: 'https://www.youtube-nocookie.com/embed/' + m[1] + '?autoplay=1&rel=0', thumb: 'https://i.ytimg.com/vi/' + m[1] + '/hqdefault.jpg' };
+    m = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+    if (m) return { type: 'iframe', src: 'https://player.vimeo.com/video/' + m[1] + '?autoplay=1', thumb: null };
+    if (/\.(mp4|webm|mov)(\?|$)/i.test(url)) return { type: 'video', src: url, thumb: null };
+    return null;
+  }
+  /* box: .fkh-video[data-video] (ana sayfada TinyMCE'de; araç sayfasında JS üretir) */
+  function mountVideo(box, key) {
+    key = key || box.getAttribute('data-video') || (box.className.match(/fkh-video-(\w+)/) || [])[1];
+    var v = parseVideo((window.FK_VIDEOS || {})[key]);
+    var hero = box.closest('.fkh-hero-in');
+    if (!v) { if (hero) hero.classList.add('fkh-novideo'); else box.style.display = 'none'; return false; }
+    if (hero) hero.classList.remove('fkh-novideo');
+    if (v.thumb && !$('img.fkh-thumb', box)) { var im = el('img', 'fkh-thumb'); im.alt = ''; im.loading = 'lazy'; im.src = v.thumb; box.insertBefore(im, box.firstChild); }
+    var play = $('.fkh-play', box);
+    if (!play) { play = el('a', 'fkh-play'); play.href = '#'; play.appendChild(icon('fa-play')); box.appendChild(play); }
+    play.setAttribute('aria-label', 'Videoyu oynat');
+    play.addEventListener('click', function (e) {
+      e.preventDefault();
+      var p;
+      if (v.type === 'iframe') { p = el('iframe'); p.src = v.src; p.allow = 'autoplay; fullscreen; picture-in-picture'; p.allowFullscreen = true; p.title = 'Video'; }
+      else { p = el('video'); p.src = v.src; p.controls = true; p.autoplay = true; p.playsInline = true; }
+      box.innerHTML = ''; box.appendChild(p);
+    });
+    return true;
+  }
+  window.fkMountVideo = mountVideo;
+
+  /* ---------------- hesaplamalar ---------------- */
+  function calcBmi(v) {
+    var b = v.w / Math.pow(v.h / 100, 2), c = b < 18.5 ? 0 : b < 25 ? 1 : b < 30 ? 2 : 3;
+    var d = [
+      ['Zayıf', 'blue', "BMI'n 18,5'in altında. Hedefin kilo almak değil, kas ve güç kazanmak olmalı.", 'bmi_zayif'],
+      ['Sağlıklı', 'green', 'Boy-kilo dengen sağlıklı aralıkta. Bundan sonraki soru: kas ve yağ dengen nasıl?', 'bmi_saglikli'],
+      ['Fazla kilolu', 'amber', 'Küçük, sürdürülebilir değişikliklerle sağlıklı aralığa inmek mümkün. Önce kalori ihtiyacını öğren.', 'bmi_fazla_kilolu'],
+      ['Obez', 'red', 'Güvenli ve eklemleri yormayan bir başlangıç en doğrusu. Mümkünse bir sağlık uzmanıyla birlikte ilerle.', 'bmi_obez']
+    ][c];
+    return { label: 'Vücut Kitle İndeksin', value: fmt(b, 1), unit: 'kg/m²', cat: d[0], tone: d[1], text: d[2], key: d[3], raw: b,
+      scale: { min: 15, max: 40, segs: [[3.5, 'blue', '<18,5'], [6.5, 'green', '18,5–24,9'], [5, 'amber', '25–29,9'], [10, 'red', '30+']] } };
+  }
+  /* ABD Donanması yöntemi (cm) */
+  function calcYag(v) {
+    var isK = v.sex === 'k', p = isK
+      ? 495 / (1.29579 - 0.35004 * Math.log10(v.waist + v.hip - v.neck) + 0.221 * Math.log10(v.h)) - 450
+      : 495 / (1.0324 - 0.19077 * Math.log10(v.waist - v.neck) + 0.15456 * Math.log10(v.h)) - 450;
+    p = Math.max(p, 2);
+    var t = isK ? [21, 25, 32] : [14, 18, 25], c = p < t[0] ? 0 : p < t[1] ? 1 : p < t[2] ? 2 : 3;
+    var d = [
+      ['Atletik', 'blue', 'Yağ oranın atletik seviyede. Performansı ve toparlanmayı korumak önceliğin olmalı.', 'yag_atletik'],
+      ['Fit', 'green', 'Kas-yağ dengen iyi. Kuvvet antrenmanıyla şekillenmeye odaklanabilirsin.', 'yag_fit'],
+      ['Ortalama', 'amber', 'Yaygın bir aralık. Kuvvet antrenmanı ve proteine dikkatle yağ oranını düşürebilirsin.', 'yag_ortalama'],
+      ['Yüksek', 'red', 'Yağ oranın sağlıklı aralığın üzerinde. Bel çevren de önemli bir sağlık göstergesi.', 'yag_yuksek']
+    ][c];
+    var lo = isK ? 10 : 2, hi = isK ? 45 : 40;
+    return { label: 'Vücut yağ oranın', value: '%' + fmt(p, 1), unit: '', cat: d[0], tone: d[1], text: d[2], key: d[3], raw: p,
+      scale: { min: lo, max: hi, segs: [[t[0] - lo, 'blue', '<' + t[0]], [t[1] - t[0], 'green', t[0] + '–' + (t[1] - 1)], [t[2] - t[1], 'amber', t[1] + '–' + (t[2] - 1)], [hi - t[2], 'red', t[2] + '+']] } };
+  }
+  /* Mifflin-St Jeor */
+  function calcBmr(v) {
+    var bmr = 10 * v.w + 6.25 * v.h - 5 * v.age + (v.sex === 'k' ? -161 : 5);
+    return { bmr: bmr, tdee: bmr * ACT[v.act] };
+  }
+
+  /* ---------------- araç sayfası ---------------- */
+  function initTool(root) {
+    if (root.dataset.fkInit) return; root.dataset.fkInit = 1;
+    var tool = root.getAttribute('data-tool') || ((root.className.match(/fkt-tool-(\w+)/) || [])[1]);
+    if (!TOOL_NAME[tool]) return;
+    var form = $('.fkt-form', root), res = $('.fkt-res', root), calcBtn = $('.fkt-calc', root), tipT = $('.fkt-tip-t', root);
+    if (!form || !res || !calcBtn) return;
+    /* sayfa başlığı: platformun kendi h1'i tasarımdaki yerine taşınır (sayfada tek h1 kalır) */
+    var top = $('.fkt-top', root), ph1 = $('.page-header h1');
+    if (top && ph1 && !$('h1', top)) { ph1.classList.add('fkt-h1'); top.appendChild(ph1); }
+    var sex = null, goal = null, lastV = null;
+
+    function key(f) { return (f.className.match(/fkt-f-(\w+)/) || [])[1]; }
+    $$('.fkt-f', form).forEach(function (f) { var i = $('input', f), k = key(f); if (i && INPUTMODE[k]) i.setAttribute('inputmode', INPUTMODE[k]); });
+
+    function errBox(f) { var e = $('.fkt-err', f); if (!e) { e = el('span', 'fkt-err'); f.appendChild(e); } return e; }
+    function clearErr(f) { if (!f) return; f.classList.remove('fkt-bad'); var e = $('.fkt-err', f); if (e) e.textContent = ''; }
+    function err(f, m) { f.classList.add('fkt-bad'); errBox(f).textContent = m; }
+
+    /* cinsiyet */
+    function setSex(s) {
+      sex = s;
+      $$('.fkt-sx', form).forEach(function (b) { var on = b.classList.contains('fkt-sx-' + s); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+      form.classList.toggle('fkt-k', s === 'k');
+      if (tipT) tipT.textContent = TIPS[s];
+      clearErr($('.fkt-sex', form));
+    }
+    $$('.fkt-sx', form).forEach(function (b) {
+      b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', function () { setSex(b.classList.contains('fkt-sx-k') || /kad/i.test(b.textContent) ? 'k' : 'e'); });
+    });
+    form.addEventListener('input', function (e) { var f = e.target.closest('.fkt-f'); if (f) clearErr(f); });
+    form.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); submit(); } });
+    calcBtn.addEventListener('click', function (e) { e.preventDefault(); submit(); });
+
+    function read() {
+      var ok = true, v = { sex: sex };
+      $$('.fkt-f', form).forEach(function (f) {
+        var k = key(f), i = $('input', f);
+        if (!i || !RANGE[k]) return;
+        if (k === 'hip' && sex !== 'k') return;
+        var x = num(i.value), r = RANGE[k];
+        if (isNaN(x)) { err(f, 'Bu alanı doldur.'); ok = false; }
+        else if (x < r[0] || x > r[1]) { err(f, r[0] + '–' + r[1] + ' arasında bir değer gir.'); ok = false; }
+        else v[k] = x;
+      });
+      if ($('.fkt-sex', form) && !sex) { err($('.fkt-sex', form), 'Cinsiyetini seç.'); ok = false; }
+      var act = $('select', form); if (act) v.act = Math.min(4, Math.max(0, parseInt(act.value, 10) || 0));
+      if (ok && tool === 'yag') {
+        var d = sex === 'k' ? v.waist + v.hip - v.neck : v.waist - v.neck;
+        if (d <= 0) { err($('.fkt-f-waist', form), 'Bel ölçüsü boyun ölçüsünden büyük olmalı.'); ok = false; }
+      }
+      if (!ok) { var first = $('.fkt-bad input, .fkt-bad button', form); if (first) first.focus(); }
+      return ok ? v : null;
+    }
+
+    function submit() {
+      var v = read(); if (!v) return;
+      lastV = v; goal = null; render(v);
+      calcBtn.textContent = 'Yeniden hesapla';
+      root.classList.add('fkt-done');
+      try { (window.dataLayer = window.dataLayer || []).push({ event: 'fk_hesaplama', fk_arac: tool }); } catch (x) {}
+      if (isMobile()) scrollToEl(res);
+    }
+
+    function render(v) {
+      res.innerHTML = '';
+      var r, b;
+      if (tool === 'bmi') r = calcBmi(v);
+      else if (tool === 'yag') r = calcYag(v);
+      else {
+        b = calcBmr(v);
+        var g = GOALS.filter(function (x) { return x[0] === goal; })[0];
+        r = g
+          ? { label: 'Hedefine göre günlük kalorin', value: kcal(b.tdee * g[2]), unit: 'kcal / gün', cat: g[1], tone: 'green', key: g[3],
+              text: 'Bu rakam bir başlangıç noktası. 2–3 hafta uygula, kilonu ve enerjini takip et, gerekirse 100–200 kcal ile ayarla.' }
+          : { label: 'Günlük kalori ihtiyacın (TDEE)', value: kcal(b.tdee), unit: 'kcal / gün', cat: null, key: null,
+              text: 'Hedefini seç; günlük kalorin, sana özel videon ve önerimiz ona göre gelsin.' };
+      }
+
+      /* sonuç kartı */
+      var card = el('div', 'fkt-card fkt-result'), hd = el('div', 'fkt-r-hd'), lv = el('div', 'fkt-r-lv');
+      lv.appendChild(el('span', 'fkt-r-l', r.label));
+      var vv = el('div', 'fkt-r-v'); vv.appendChild(el('span', 'fkt-r-num', r.value)); if (r.unit) vv.appendChild(el('span', 'fkt-r-u', r.unit));
+      lv.appendChild(vv); hd.appendChild(lv);
+      if (r.cat) { var cb = el('span', 'fkt-cat', r.cat); cb.style.background = TONE[r.tone][0]; cb.style.color = TONE[r.tone][1]; hd.appendChild(cb); }
+      var edit = el('a', 'fkt-edit', 'Değerleri düzenle'); edit.href = '#';
+      edit.addEventListener('click', function (e) { e.preventDefault(); scrollToEl(form); var i = $('input', form); if (i) i.focus({ preventScroll: true }); });
+      card.appendChild(edit); card.appendChild(hd);
+      if (r.scale) card.appendChild(scale(r));
+      if (tool === 'bmr') {
+        var two = el('div', 'fkt-two');
+        [['Dinlenirken (BMR)', kcal(b.bmr) + ' kcal'], ['Günlük toplam (TDEE)', kcal(b.tdee) + ' kcal']].forEach(function (x) {
+          var d = el('div', 'fkt-mini'); d.appendChild(el('span', '', x[0])); d.appendChild(el('b', '', x[1])); two.appendChild(d);
+        });
+        card.appendChild(two);
+        var gw = el('div', 'fkt-goals'); gw.appendChild(el('span', 'fkt-l', 'Hedefin ne? Videon ve önerimiz ona göre değişir.'));
+        var gb = el('div', 'fkt-goal-b');
+        GOALS.forEach(function (g) {
+          var bt = el('button', g[0] === goal ? 'on' : '', g[1]); bt.type = 'button'; bt.setAttribute('aria-pressed', g[0] === goal ? 'true' : 'false');
+          bt.addEventListener('click', function () { goal = g[0]; render(lastV); if (isMobile()) scrollToEl($('.fkt-result', res)); });
+          gb.appendChild(bt);
+        });
+        gw.appendChild(gb); card.appendChild(gw);
+      }
+      card.appendChild(el('p', 'fkt-r-t', r.text));
+      res.appendChild(card);
+
+      if (r.key) {
+        /* video (linki yoksa gösterilmez) */
+        if (parseVideo((window.FK_VIDEOS || {})[r.key])) {
+          var vc = el('div', 'fkt-card fkt-video');
+          vc.appendChild(el('span', 'fkt-eyebrow', 'Sonucuna özel video'));
+          vc.appendChild(el('h2', '', r.cat + (tool === 'bmr' ? ' hedefin için koçumuzun önerileri' : ' sonucunu koçumuz yorumluyor')));
+          var box = el('div', 'fkh-video'); vc.appendChild(box); res.appendChild(vc);
+          mountVideo(box, r.key);
+        }
+        /* öneriler */
+        var keys = (window.FK_RECO || {})[r.key] || [], L = window.FK_LINKS || {};
+        if (keys.length) {
+          var rc = el('div', 'fkt-card fkt-reco'); rc.appendChild(el('span', 'fkt-eyebrow2', 'Sonucuna göre önerimiz'));
+          keys.forEach(function (k) {
+            var lk = L[k]; if (!lk) return;
+            var row = el('div', 'fkt-rec'), ic = el('span', 'fkt-rec-ic'); ic.appendChild(icon(lk.icon || 'fa-star')); row.appendChild(ic);
+            var tx = el('div', 'fkt-rec-tx'); tx.appendChild(el('b', '', lk.title)); if (lk.text) tx.appendChild(el('span', '', lk.text)); row.appendChild(tx);
+            var a = el('a', 'fkt-btn', lk.cta || 'İncele'); a.href = lk.url; row.appendChild(a);
+            rc.appendChild(row);
+          });
+          res.appendChild(rc);
+        }
+      }
+      res.appendChild(waBox());
+    }
+
+    function scale(r) {
+      var s = r.scale, w = el('div', 'fkt-scale'), bar = el('div', 'fkt-bar'), lab = el('div', 'fkt-bar-l');
+      var mk = el('span', 'fkt-mark'); mk.style.left = Math.min(98, Math.max(2, (r.raw - s.min) / (s.max - s.min) * 100)) + '%'; w.appendChild(mk);
+      s.segs.forEach(function (g) {
+        var d = el('i'); d.style.flex = g[0]; d.style.background = TONE[g[1]][2]; bar.appendChild(d);
+        var l = el('span', '', g[2]); l.style.flex = g[0]; lab.appendChild(l);
+      });
+      w.appendChild(bar); w.appendChild(lab); return w;
+    }
+    function waBox() {
+      var b = el('div', 'fkt-wa'), tx = el('div', 'fkt-wa-tx');
+      tx.appendChild(el('b', '', 'Kararsız mı kaldın? Bize yaz, birlikte karar verelim.'));
+      tx.appendChild(el('span', '', "Sonucun, kamplarımız ya da bire bir dersler hakkında merak ettiklerini müşteri hizmetlerimize WhatsApp'tan sor."));
+      b.appendChild(tx);
+      var a = el('a', 'fkt-wa-btn'); a.href = WA + '?text=' + encodeURIComponent('Merhaba, ' + TOOL_NAME[tool] + ' hesaplama sayfasından yazıyorum. Bilgi almak istiyorum.');
+      a.target = '_blank'; a.rel = 'noopener';
+      a.appendChild(icon('fab fa-whatsapp')); a.appendChild(document.createTextNode("WhatsApp'tan yaz"));
+      b.appendChild(a); return b;
+    }
+  }
+
+  /* ---------------- başlat ---------------- */
+  function init() {
+    /* SSS aç/kapa (ana sayfa + araç sayfaları) */
+    if (!window.__fkFaq) {
+      window.__fkFaq = 1;
+      document.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('.fkh-q-t'); if (t) t.parentNode.classList.toggle('fkh-open'); });
+    }
+    /* ana sayfa: platformun h1'i ("Hesaplama Araçları") hero'ya üst başlık olarak taşınır, tek h1 o olur */
+    var hText = $('.fkh .fkh-hero-text'), hH1 = $('.page-header h1');
+    if (hText && hH1 && !$('h1', hText)) {
+      var kick = document.createElement('div'); kick.className = 'fkh-kicker';
+      hH1.className = 'fkh-page-h1';
+      kick.appendChild(hH1);
+      var eb = $('.fkh-eyebrow', hText);
+      if (eb) kick.appendChild(eb);
+      hText.insertBefore(kick, hText.firstChild);
+    }
+    /* ana sayfa videosu */
+    $$('.fkh .fkh-video').forEach(function (b) { mountVideo(b); });
+    /* araç sayfaları */
+    $$('.fkt').forEach(initTool);
+  }
+  if (document.readyState !== 'loading') init(); else document.addEventListener('DOMContentLoaded', init);
 })();
