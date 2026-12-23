@@ -413,7 +413,7 @@
 })();
 
 /* =====================================================================
-   TimeToBetter - Giriş ve Şifremi unuttum sayfaları
+   TimeToBetter - Giriş, Kayıt ve Şifremi unuttum sayfaları
    Platformun formu, reCAPTCHA'sı ve Google girişi olduğu gibi çalışır;
    bu kod yalnızca formun etrafına tasarımı kurar. Girilen bilgileri okumaz,
    saklamaz, göndermez.
@@ -447,6 +447,10 @@ window.TTB_AUTH_IMG = window.TTB_AUTH_IMG || {
     login: { h1: 'Qué bueno tenerte de vuelta', sub: 'Inicia sesión para gestionar tus citas y seguir cuidando de tu bienestar.', btn: 'Iniciar sesión', or: 'o inicia sesión con', google: 'Continuar con Google', newq: '¿Aún no tienes cuenta?', create: 'Crear una cuenta',
       h2: ['Un espacio', 'para tu bienestar.'], intro: 'Tanto si continúas con tu terapia como si vuelves después de una pausa, da el siguiente paso a tu ritmo.', alt: 'Un hombre con su portátil en un hogar tranquilo con luz natural', why: '¿Por qué elegir TimeToBetter?',
       list: [['shield', 'Profesionales verificados', 'Consulta sus credenciales, experiencia y especialidades.'], ['user', 'Tú eliges a tu terapeuta', 'Encuentra a un profesional que se adapte a tus necesidades y hable tu idioma.'], ['chat', 'Empieza con una conversación', 'Sesiones iniciales gratuitas con profesionales participantes.'], ['cal', 'Terapia que se adapta a tu vida', 'Compara precios por sesión y elige el horario que mejor te convenga.']] },
+    up: { h1: 'Crea tu cuenta', sub: 'Reserva y gestiona tus citas cuando lo necesites.', free: 'No necesitas datos de pago para registrarte.', have: '¿Ya tienes una cuenta? ', login: 'Iniciar sesión',
+      name: 'Nombre o alias', namePh: '¿Cómo quieres que te llamemos?', passPh: '6–20 caracteres', pass2: 'Confirmar contraseña', pass2Ph: 'Repite tu contraseña', phone: 'Teléfono', phonePh: '+34 600 000 000', phoneHelp: 'Incluye el prefijo de tu país.',
+      btn: 'Crear cuenta', or: 'o regístrate con', done: 'Gracias por registrarte', next: 'Tus próximos pasos', steps: [['userplus', 'Crea tu cuenta'], ['search', 'Elige a tu terapeuta'], ['cal', 'Reserva cuando quieras']],
+      h2: ['Encuentra el apoyo', 'adecuado para ti.'], intro: 'Tu bienestar es un proceso personal. Elige a un profesional con quien te sientas a gusto y avanza a tu ritmo.', alt: 'Una mujer con su portátil en un hogar tranquilo y acogedor' },
     fp: { h1: '¿Olvidaste tu contraseña?', sub: 'Introduce el correo electrónico con el que creaste tu cuenta. Te enviaremos instrucciones para restablecer tu contraseña.', btn: 'Enviar enlace de recuperación', back: 'Volver a iniciar sesión', needA: '¿Necesitas ayuda para acceder a tu cuenta? ', needB: 'Contacta con nuestro equipo',
       sentT: 'Revisa tu correo', sent: 'Si hay una cuenta asociada a ese correo electrónico, recibirás instrucciones para restablecer tu contraseña.', spam: 'Si no encuentras el mensaje, revisa la carpeta de correo no deseado o spam.', again: 'Solicitar otro enlace',
       h2: ['Recupera el acceso', 'con tranquilidad.'], intro: 'Olvidar una contraseña es algo normal. Te ayudamos a recuperar el acceso a tu cuenta.', alt: 'Un espacio tranquilo con luz natural, un jarrón de cerámica y ramas verdes',
@@ -461,12 +465,20 @@ window.TTB_AUTH_IMG = window.TTB_AUTH_IMG || {
     login: { h1: 'Welcome back', sub: 'Log in to manage your appointments and continue your wellbeing journey.', btn: 'Log in', or: 'or log in with', google: 'Continue with Google', newq: 'New to TimeToBetter?', create: 'Create an account',
       h2: ['A little space', 'for your wellbeing.'], intro: 'Whether you are continuing therapy or returning after a break, take the next step at your own pace.', alt: 'A man using his laptop in a calm, naturally lit home', why: 'Why choose TimeToBetter?',
       list: [['shield', 'Verified professionals', 'Review qualifications, experience and areas of expertise.'], ['user', 'You choose your therapist', 'Find a professional who fits your needs and language.'], ['chat', 'Start with a conversation', 'Free introductory sessions with participating professionals.'], ['cal', 'Therapy that fits your life', 'Compare session fees and choose a time that suits you.']] },
+    up: { h1: 'Create your account', sub: 'Book and manage your appointments whenever you’re ready.', free: 'No payment details needed to sign up.', have: 'Already have an account? ', login: 'Log in',
+      name: 'Name or alias', namePh: 'What should we call you?', passPh: '6–20 characters', pass2: 'Confirm password', pass2Ph: 'Repeat password', phone: 'Phone number', phonePh: '+1 555 000 0000', phoneHelp: 'Include your country code.',
+      btn: 'Create account', or: 'or sign up with', done: 'Thank you for signing up', next: 'Your next steps', steps: [['userplus', 'Create your account'], ['search', 'Choose your therapist'], ['cal', 'Book when ready']],
+      h2: ['Find support that', 'feels right for you.'], intro: 'Your wellbeing journey is personal. Choose a professional you feel comfortable with, and move forward at your own pace.', alt: 'A woman using her laptop in a warm, peaceful home' },
     fp: { h1: 'Forgot your password?', sub: 'Enter the email address you used to create your account. We’ll send instructions to reset your password.', btn: 'Send reset link', back: 'Back to log in', needA: 'Need help accessing your account? ', needB: 'Contact support',
       sentT: 'Check your email', sent: 'If there is an account associated with that email address, you will receive password reset instructions.', spam: 'Check your spam or junk folder if you do not see the email.', again: 'Request another link',
       h2: ['Let’s get you', 'back on track.'], intro: 'Forgetting a password happens. We’ll help you return to your account.', alt: 'A peaceful sunlit interior with a ceramic vase and green branches',
       list: [['mail', 'Check your inbox', 'Look for the password reset instructions in your email.'], ['q', 'We’re here to help', 'Contact support if you cannot access the email address associated with your account.']] }
   };
+  T.up.why = T.login.why; T.up.list = T.login.list;
   var ICON = {
+    check: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+    userplus: '<circle cx="10" cy="7" r="3"/><path d="M3 21v-2a7 7 0 0 1 14 0v2m3-15v6m-3-3h6"/>',
+    search: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>',
     shield: '<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"/><path d="m8 12 3 3 5-6"/>',
     user: '<circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
     chat: '<path d="M21 4H3v13h5l4 4v-4h9Z"/><path d="M7 8h10M7 12h7"/>',
@@ -526,16 +538,24 @@ window.TTB_AUTH_IMG = window.TTB_AUTH_IMG || {
     var b = $('button[type="submit"]', form); if (!b) return;
     b.classList.add('ttb-register-submit'); b.textContent = text + ' '; add(b, arrow('→')); b.closest('.field').classList.add('ttb-auth-send');
   }
+  function google(form, or) {
+    var gl = $('a[href*="glogin"]', form); if (!gl) return;
+    gl.parentNode.insertBefore(add(el('div', 'ttb-register-divider'), el('span', '', or)), gl);
+    gl.className = 'ttb-register-google'; gl.textContent = ''; var gm = arrow('G'); gm.className = 'ttb-register-google-mark'; add(gl, gm, ' ' + T.login.google);
+  }
+  function privacy(panel) { add(panel, add(el('div', 'ttb-register-privacy'), icon('lock'), add(el('p', '', T.privA), link(U.privacy, T.privacy), '.'))); }
   function heading(c, ic) { var h = el('div', 'ttb-register-form-heading'); if (ic) add(h, badge(ic)); return add(h, el('h1', '', c.h1), el('p', 'ttb-register-subtitle', c.sub)); }
 
   function init() {
-    var lf = $('#login-form'), ff = $('#forgot-password-form'), form = lf || ff; if (!form) return;
+    var lf = $('#login-form'), rf = $('#register-form'), ff = $('#forgot-password-form'), form = lf || rf || ff; if (!form) return;
     var root = form.closest('.users-wrapper'), panel = form.closest('.user-form'); if (!root || !panel) return;
     var msg = $('.m', root), old = $(':scope > footer', root), IMG = window.TTB_AUTH_IMG || {};
     document.documentElement.classList.add('ttb-auth-page');
-    if (!$('link[data-ttb-inter]')) { var lk = el('link'); lk.rel = 'stylesheet'; lk.setAttribute('data-ttb-inter', 1); lk.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap'; document.head.appendChild(lk); }
+    if (!$('link[data-ttb-inter]')) { var lk = el('link'); lk.rel = 'stylesheet'; lk.setAttribute('data-ttb-inter', 1); lk.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap'; document.head.appendChild(lk);
+      /* ok işaretleri (← →) standart Inter paketinde yok */
+      var l2 = lk.cloneNode(); l2.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap&text=%E2%86%90%E2%86%92'; document.head.appendChild(l2); }
     root.classList.add('ttb-register', 'ttb-register-v2', 'ttb-register-v3', 'ttb-auth', 'ttb-auth-root');
-    panel.classList.add('ttb-register-panel'); form.classList.add('ttb-register-form'); form.noValidate = true;
+    panel.classList.add('ttb-register-panel'); form.classList.add('ttb-register-form'); if (!rf) form.noValidate = true;
     if (old) old.style.display = 'none';
     [].forEach.call(form.querySelectorAll('.field'), function (f) { if (!f.querySelector('input:not([type=hidden]):not(#hpsaggreement),button,.glogin-btn,.alert')) f.classList.add('ttb-auth-empty'); });
 
@@ -550,14 +570,27 @@ window.TTB_AUTH_IMG = window.TTB_AUTH_IMG || {
         g.parentNode.insertBefore(el('p', 'ttb-register-help', T.device), g.nextSibling);
       }
       submitBtn(form, T.login.btn);
-      var gl = $('a[href*="glogin"]', form);
-      if (gl) {
-        gl.parentNode.insertBefore(add(el('div', 'ttb-register-divider'), el('span', '', T.login.or)), gl);
-        gl.className = 'ttb-register-google'; gl.textContent = ''; var gm = arrow('G'); gm.className = 'ttb-register-google-mark'; add(gl, gm, ' ' + T.login.google);
-      }
+      google(form, T.login.or);
       add(panel, add(el('p', 'ttb-auth-switch', T.login.newq + ' '), link(U.signup, T.login.create)));
-      add(panel, add(el('div', 'ttb-register-privacy'), icon('lock'), add(el('p', '', T.privA), link(U.privacy, T.privacy), '.')));
+      privacy(panel);
       root.appendChild(aside(T.login, IMG.login, false));
+    } else if (rf) {
+      var c = T.up, hd = heading(c); panel.classList.add('ttb-auth-signup');
+      add(hd, add(el('p', 'ttb-register-free-note'), icon('check'), ' ' + c.free), add(el('p', 'ttb-register-intro', c.have), link(U.login, c.login)));
+      panel.insertBefore(hd, form);
+      field($('#name', form), c.name, c.namePh, 'nickname'); field($('#email', form), T.email, T.emailPh, 'email');
+      var p1 = $('#password', form), p2 = $('#password-repeat', form), ph = $('#custom_profile_1', form);
+      field(p1, T.pass, c.passPh, 'new-password'); field(p2, c.pass2, c.pass2Ph, 'new-password');
+      var f1 = p1.closest('.field'), row = el('div', 'ttb-register-password-row'); f1.parentNode.insertBefore(row, f1); add(row, f1, p2.closest('.field'));
+      if (ph) { field(ph, c.phone, c.phonePh, 'tel'); ph.setAttribute('inputmode', 'tel'); var pf = ph.closest('.field'); pf.appendChild(el('p', 'ttb-register-help', c.phoneHelp)); }
+      /* sözleşme onayları: metin, link ve işaretler platformdaki gibi kalır, yalnızca hizalanır */
+      var n = 0; [].forEach.call(form.querySelectorAll('#user-aggreement,[name="license-aggreement[]"]'), function (i) { i.closest('.field').classList.add('ttb-auth-consent'); if (!n++) i.closest('.field').classList.add('ttb-auth-consent-first'); });
+      submitBtn(form, c.btn); google(form, c.or);
+      var ol = el('ol', 'ttb-register-next-list');
+      c.steps.forEach(function (x) { add(ol, add(el('li'), add(el('span', 'ttb-register-next-icon'), icon(x[0])), el('span', '', x[1]))); });
+      add(panel, add(el('section', 'ttb-register-next'), el('p', 'ttb-register-next-title', c.next), ol)); privacy(panel);
+      root.appendChild(aside(c, IMG.signup, false));
+      new MutationObserver(function (_, o) { if (!document.contains(form)) { o.disconnect(); setTimeout(function () { registered(panel, msg); }, 0); } }).observe(panel, { childList: true, subtree: true });
     } else {
       var back = link(U.login, null, 'ttb-auth-back'); add(back, arrow('←'), ' ' + T.fp.back);
       panel.insertBefore(back, form); panel.insertBefore(heading(T.fp, 'lock'), form);
@@ -570,6 +603,14 @@ window.TTB_AUTH_IMG = window.TTB_AUTH_IMG || {
     }
     if (msg) { msg.setAttribute('role', 'status'); msg.classList.add('ttb-auth-msg'); panel.insertBefore(msg, form); }
     add(root, add(el('div', 'ttb-register-bottom'), el('span', '', T.rights), add(el('div', 'ttb-register-bottom-links'), link(U.privacy, T.privacy), link(U.terms, T.terms), link(U.contact, T.help))));
+  }
+  /* kayıt başarılı: platform yönlendirme yapmıyorsa kendi mesajını yazar, o mesaj gösterilir */
+  function registered(panel, msg) {
+    if (!msg || !msg.textContent.trim()) return;
+    var s = el('div', 'ttb-auth-state'), h = el('h1', '', T.up.done), ac = el('div', 'ttb-auth-actions'); h.tabIndex = -1;
+    [].slice.call(panel.children).forEach(function (c) { if (c !== msg) c.remove(); });
+    add(ac, add(link(U.login, T.up.login + ' ', 'ttb-register-submit'), arrow('→')));
+    add(s, badge('mail'), h, msg, ac); add(panel, s); h.focus(); window.scrollTo(0, 0);
   }
   function sent(panel, msg) {
     var s = el('div', 'ttb-auth-state'), h = el('h1', '', T.fp.sentT), ac = el('div', 'ttb-auth-actions'); h.tabIndex = -1;
