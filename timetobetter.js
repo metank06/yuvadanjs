@@ -8,6 +8,327 @@
 })();
 
 /* =====================================================================
+   NASIL DÜZENLENİR (kısa rehber)
+   ---------------------------------------------------------------------
+   1) Ayarlar  ->  "settings" bölümü
+        ADD_CREDITS_URL : "Add credits" butonunun adresi (null = buton gizli)
+        TALL_HEADER     : true = tasarım yüksekliği (125/129px), false = 100px
+        ICON_STYLE      : 'fal' Light, 'far' Regular, 'fas' Solid
+   2) Menü içerikleri  ->  "copy + menus" bölümü, dil başına bir blok:
+        en: { ... }   ve   es: { ... }
+      Her menü şu düzende:
+        [ ['ÜST BAŞLIK', 'alt açıklama'],  [ ...öğeler... ],  ['Alt link', 'adres'] ]
+      İkonlu öğe:   ['ikon', 'Başlık', 'Kısa açıklama', 'adres']
+      Areas grubu:  ['ikon', 'Grup başlığı', [ ['Link', 'adres'], ... ]]
+   3) Adres yazımı
+        'anxiety-therapy'        -> /en-US/anxiety-therapy  (dil öneki otomatik)
+        '/expert/'               -> olduğu gibi (/ ile başlıyorsa)
+        'https://...'            -> olduğu gibi
+        0                        -> "Coming soon" (tıklanamaz)
+   4) İkonlar  ->  "icons" bölümündeki I listesi.  Yeni ikon için:
+        ad: 'fontawesome-adı'   (fa- öneki olmadan; FA 5 Pro isimleri)
+   5) Üst bar hesap araçları  ->  build() içinde:
+        accountMenu : baş harf menüsü, her satır accLink('ikon', S.metin, 'adres')
+        iconLink    : tıklayınca direkt sayfaya giden ikon (takvim, mesaj)
+      Kredi geçmişi panodaki İşlemler sekmesini açar: tab(7)
+   6) Renkler / ölçüler  ->  ttb-nav.css (en üstteki değişkenler)
+   Virgül ve tırnaklara dikkat: tek bir hata tüm header'ı kapatır
+   (o durumda sitenin eski header'ı görünür). Kaydettikten sonra
+   sayfa kaynağında dosyanın son satırı "ttb-nav end" görünmeli.
+   ===================================================================== */
+/* =====================================================================
+   TimeToBetter – new header navigation (JS)
+   Builds the new menu inside the existing <header class="header"> and
+   hides the old contents. Body/page content is never changed.
+   Icons use the site's Font Awesome 5 Pro (see ICON_STYLE).
+   Live data comes from the old header, which stays in the DOM:
+     credits  -> #user-credit
+     name     -> .header .profile-link[title]
+     IM badge -> #IMwaitingMessage (moved, so im_glob.js keeps filling it)
+   Preview override: window.TTB_NAV_MODE = 'visitor' | 'signed'
+   ===================================================================== */
+(function () {
+  'use strict';
+  if (window.__ttbNav) return;
+  window.__ttbNav = true;
+
+  var D = document, H = D.documentElement, built = false;
+  H.classList.add('ttb-nav-on');
+
+  /* ---------- settings ---------- */
+  var ADD_CREDITS_URL = null; // set a URL to show the "Add credits" button
+  var TALL_HEADER = true;      // true: 118px (visitor) / 128px (signed-in) on desktop; false: keep 100px
+  if (window.TTB_NAV_TALL !== undefined) TALL_HEADER = !!window.TTB_NAV_TALL;
+  if (TALL_HEADER) H.classList.add('ttb-nav-tall');
+
+  var m = location.pathname.match(/^\/(en-US|es-ES)(\/|$)/i);
+  var P = m ? m[1] : (/^es/i.test(H.lang) ? 'es-ES' : 'en-US');
+  var L = P.slice(0, 2).toLowerCase() === 'es' ? 'es' : 'en';
+  var u = function (x) { return !x ? null : /^(https?:)?\//.test(x) ? x : '/' + P + '/' + x; };
+  var DASH = '/' + P + '/profile/dashboard/';
+  var tab = function (n) { return DASH + '#ttb-tab=' + n; }; // opens a dashboard tab, e.g. 7 = transactions
+
+  /* ---------- icons: Font Awesome 5 Pro (already loaded by the site) ---------- */
+  var ICON_STYLE = 'fal'; // fal = Light (closest to the design), far = Regular, fas = Solid
+  var I = {
+    user: 'user', heart: 'heart', kids: 'child', building: 'building', monitor: 'desktop',
+    chat: 'comment-alt-lines', userplus: 'user-plus', shield: 'shield-check', help: 'question-circle',
+    brain: 'brain', leaf: 'seedling', briefcase: 'briefcase', route: 'route', book: 'book-open',
+    wallet: 'wallet', calendar: 'calendar-alt', logout: 'sign-out',
+    home: 'home', search: 'search'
+  };
+  var svg = function (n) { return '<i class="ttb-i ' + ICON_STYLE + ' fa-' + I[n] + '" aria-hidden="true"></i>'; };
+  var stars = ''; for (var i = 0; i < 20; i++) stars += '<circle cx="' + (1 + (i % 5) * 2) + '" cy="' + (1 + Math.floor(i / 5) * 2) + '" r=".42"/>';
+  var FLAG = {
+    en: '<path fill="#fff" d="M0 0h24v17H0z"/><path stroke="#b22234" stroke-width="1.3" d="M0 .65h24M0 3.25h24M0 5.85h24M0 8.45h24M0 11.05h24M0 13.65h24M0 16.25h24"/><path fill="#3c3b6e" d="M0 0h10v9H0z"/><g fill="#fff">' + stars + '</g>',
+    es: '<path fill="#aa151b" d="M0 0h24v17H0z"/><path fill="#f1bf00" d="M0 4h24v9H0z"/><path fill="#aa151b" d="M6 6h4v5H6z"/>',
+    tr: '<path fill="#e30a17" d="M0 0h24v17H0z"/><circle fill="#fff" cx="9" cy="8.5" r="5"/><circle fill="#e30a17" cx="10.6" cy="8.5" r="4"/><path fill="#fff" d="m16 5.7.7 1.9 2.1.1-1.7 1.3.6 2-1.7-1.2-1.7 1.2.6-2-1.7-1.3 2.1-.1z"/>'
+  };
+  var flag = function (l) { return '<svg class="ttb-nav-flag" viewBox="0 0 24 17" aria-hidden="true">' + FLAG[l] + '</svg>'; };
+
+  /* ---------- copy + menus (0 = page not live yet -> "Coming soon") ---------- */
+  var ADS = 'https://ads.timetobetter.com/registro', ASK = 'https://consultas.timetobetter.com/';
+  var C = {
+    en: {
+      s: { tagline: 'Online therapy & coaching', biz: 'For Business', pro: 'For Professionals', services: 'Our Services', areas: 'Areas of Support', resources: 'Resources', find: 'Find a Therapist', login: 'Log in', signup: 'Sign up', soon: 'Coming soon', open: 'Open navigation', close: 'Close navigation', lang: 'Language', nav: 'Main navigation', acct: 'My account', credits: 'credits', avail: 'Available credits', history: 'Credit history', how: 'How credits work', add: 'Add credits', appts: 'My appointments', msgs: 'Messages', dash: 'My dashboard', profile: 'My profile', help: 'Help & support', logout: 'Log out', home: 'Home', sessions: 'Sessions', findS: 'Find', account: 'Account' },
+      links: { faq: 's/faq', help: 's/contact' },
+      biz: [['Healthier people, stronger organisations', 'Mental wellbeing support for your organisation.'], [['building', 'For Employers', 'Employee mental wellbeing', 's/employee-wellbeing'], ['heart', 'Partnerships', 'Partner with TimeToBetter', 's/partnerships'], ['monitor', 'Educational Institutions', 'Support educational communities', 's/education'], ['chat', 'Business Enquiries', 'Speak with our business team', 's/contact']]],
+      pro: [['Grow your practice with us', 'Connect with clients and manage your professional practice.'], [['userplus', 'Join TimeToBetter', 'Join our professional network', ADS], ['monitor', 'Professional Platform', 'Tools to manage your practice', '/expert/'], ['shield', 'Professional Requirements', 'Qualifications and verification', 's/professional-requirements'], ['help', 'Professional FAQs', 'Answers to your questions', 's/expert-faq']]],
+      services: [['Support for every stage of life', 'Find the right support for you and your loved ones.'], [['user', 'Individual Therapy', 'Support for your mental and emotional wellbeing', 'individual-therapy'], ['heart', 'Couples & Family Therapy', 'Build healthier relationships and stronger connections', 'marriage-family-therapy'], ['kids', 'Child & Teen Therapy', 'Support through childhood and adolescence', 'child-therapy']], ['Find a Therapist', 'online-therapists']],
+      areas: [['How can we help?', 'Find professional support for what matters to you.'], [
+        ['brain', 'Mental Health', [['Anxiety', 'anxiety-therapy'], ['Depression', 'depression-therapy'], ['ADHD', 'adhd-therapy'], ['Trauma', 'trauma-therapy'], ['PTSD', 'ptsd-therapy'], ['Panic Attacks', 'panic-attacks-therapy']]],
+        ['heart', 'Relationships & Family', [['Relationship Problems', 'relationship-therapy'], ['Infidelity & Trust', 'affairs-betrayals-therapy'], ['Separation & Divorce', 'separation-divorce-therapy'], ['Parenting Challenges', 'parenting-therapy'], ['Family Conflicts', 'family-conflict-therapy']]],
+        ['leaf', 'Emotional Wellbeing', [['Stress', 'stress-therapy'], ['Low Self-Esteem', 'low-self-esteem-therapy'], ['Grief & Loss', 'bereavement-therapy'], ['Loneliness', 'loneliness-therapy'], ['Anger Management', 'anger-management-therapy'], ['Emotional Wellbeing', 'emotional-wellbeing-therapy']]],
+        ['briefcase', 'Work & Personal Growth', [['Burnout', 'burnout-therapy'], ['Work-Related Stress', 'work-related-stress-therapy'], ['Life Transitions', 'life-transitions-therapy'], ['Personal Development', 'personal-development'], ['Life & Career Coaching', 'life-career-coaching']]]
+      ], ['View all areas of support', 'therapies']],
+      resources: [['Guidance for your wellbeing', 'Helpful information to make your next step feel easier.'], [['route', 'How It Works', 'Getting started with therapy', 's/how-it-works'], ['shield', 'Trust & Safety', 'Our professional standards', 's/trust-safety'], ['chat', 'Ask a Professional', 'Spanish-language community', ASK], ['book', 'Blog & Articles', 'Mental health and wellbeing', 'blog'], ['help', 'FAQs', 'Answers to your questions', 's/faq'], ['chat', 'Contact & Support', 'We’re here to help', 's/contact']]]
+    },
+    es: {
+      s: { tagline: 'Terapia y coaching online', biz: 'Para empresas', pro: 'Para profesionales', services: 'Nuestros servicios', areas: 'Áreas de apoyo', resources: 'Recursos', find: 'Encuentra tu terapeuta', login: 'Iniciar sesión', signup: 'Registrarse', soon: 'Próximamente', open: 'Abrir navegación', close: 'Cerrar navegación', lang: 'Idioma', nav: 'Navegación principal', acct: 'Mi cuenta', credits: 'créditos', avail: 'Créditos disponibles', history: 'Historial de créditos', how: 'Cómo funcionan los créditos', add: 'Añadir créditos', appts: 'Mis citas', msgs: 'Mensajes', dash: 'Mi panel', profile: 'Mi perfil', help: 'Ayuda y soporte', logout: 'Cerrar sesión', home: 'Inicio', sessions: 'Sesiones', findS: 'Buscar', account: 'Cuenta' },
+      links: { faq: 's/preguntas-frecuentes-clientes', help: 's/preguntas-frecuentes-clientes' },
+      biz: [['Personas sanas, organizaciones fuertes', 'Apoyo al bienestar mental de tu organización.'], [['building', 'Para empresas', 'Bienestar de los empleados', 's/bienestar-laboral'], ['heart', 'Alianzas', 'Colabora con TimeToBetter', 's/alianzas'], ['monitor', 'Instituciones educativas', 'Apoyo a comunidades educativas', 's/instituciones-educativas'], ['chat', 'Consultas empresariales', 'Habla con nuestro equipo', 's/contacto']]],
+      pro: [['Haz crecer tu consulta', 'Conecta con clientes y gestiona tu consulta.'], [['userplus', 'Únete a TimeToBetter', 'Únete a nuestra red', ADS], ['monitor', 'Portal profesional', 'Gestiona tu consulta', '/expert/'], ['shield', 'Requisitos profesionales', 'Cualificaciones y verificación', 's/requisitos-profesionales'], ['help', 'Preguntas frecuentes para profesionales', 'Resuelve tus dudas', 's/preguntas-frecuentes']]],
+      services: [['Apoyo para cada etapa de la vida', 'Encuentra apoyo para ti y tus seres queridos.'], [['user', 'Terapia individual', 'Apoyo para tu bienestar mental y emocional', 'terapia-individual'], ['heart', 'Terapia de pareja y familiar', 'Construye relaciones más saludables', 'terapia-pareja-familiar'], ['kids', 'Terapia infantil y para adolescentes', 'Apoyo durante la infancia y adolescencia', 'terapia-infantil']], ['Encuentra tu terapeuta', 'terapeutas-online']],
+      areas: [['¿Cómo podemos ayudarte?', 'Encuentra apoyo profesional para lo que te importa.'], [
+        ['brain', 'Salud mental', [['Ansiedad', 'terapia-ansiedad'], ['Depresión', 'terapia-depresion'], ['TDAH', 'terapia-tdah'], ['Trauma psicológico', 'terapia-trauma'], ['Estrés postraumático (TEPT)', 'terapia-estres-postraumatico'], ['Ataques de pánico', 'terapia-ataques-panico']]],
+        ['heart', 'Relaciones y familia', [['Problemas de pareja', 'terapia-problemas-pareja'], ['Infidelidad y confianza', 'terapia-infidelidad-traicion'], ['Separación y divorcio', 'terapia-separacion-divorcio'], ['Dificultades de crianza', 'terapia-crianza'], ['Conflictos familiares', 'terapia-conflictos-familiares']]],
+        ['leaf', 'Bienestar emocional', [['Estrés', 'terapia-estres'], ['Baja autoestima', 'terapia-baja-autoestima'], ['Duelo y pérdida', 'terapia-duelo'], ['Soledad', 'terapia-soledad'], ['Control de la ira', 'terapia-control-ira'], ['Bienestar emocional', 'terapia-bienestar-emocional']]],
+        ['briefcase', 'Trabajo y desarrollo personal', [['Burnout (agotamiento laboral)', 'terapia-burnout'], ['Estrés laboral', 'terapia-estres-laboral'], ['Cambios de vida', 'terapia-cambios-vida'], ['Desarrollo personal', 'desarrollo-personal'], ['Coaching personal y profesional', 'coaching-personal-profesional']]]
+      ], ['Ver todas las áreas de apoyo', 'terapias']],
+      resources: [['Orientación para tu bienestar', 'Información para facilitar tu próximo paso.'], [['route', 'Cómo funciona', 'Cómo empezar la terapia', 's/como-funciona'], ['shield', 'Confianza y seguridad', 'Nuestros estándares profesionales', 's/confianza-seguridad'], ['chat', 'Consulta a un profesional', 'Recibe orientación profesional', ASK], ['book', 'Blog y artículos', 'Salud mental y bienestar', 'blog'], ['help', 'Preguntas frecuentes', 'Resuelve tus dudas', 's/preguntas-frecuentes-clientes'], ['chat', 'Contacto y ayuda', 'Estamos para ayudarte', 's/contacto']]]
+    }
+  }[L];
+  var S = C.s;
+
+  /* ---------- html helpers ---------- */
+  var esc = function (t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
+  var arrow = '<span class="ttb-nav-hover-arrow" aria-hidden="true">→</span>';
+  function link(href, inner) {
+    return href
+      ? '<a class="ttb-nav-link" href="' + esc(href) + '">' + inner + arrow + '</a>'
+      : '<span class="ttb-nav-link ttb-nav-pending">' + inner + '<small class="ttb-nav-pending-note">' + S.soon + '</small></span>';
+  }
+  function rich(it) {
+    return link(u(it[3]), '<span class="ttb-nav-symbol">' + svg(it[0]) + '</span><span><span class="ttb-nav-link-title">' + esc(it[1]) + '</span><small>' + esc(it[2]) + '</small></span>');
+  }
+  function panel(id, kind, def, body) {
+    var foot = def[2] ? '<a class="ttb-nav-link ttb-nav-menu-footer" href="' + u(def[2][1]) + '">' + esc(def[2][0]) + '<span aria-hidden="true">→</span></a>' : '';
+    return '<div class="ttb-nav-panel ttb-nav-refined" data-kind="' + kind + '" id="' + id + '" hidden><div class="ttb-nav-menu-intro"><p>' + esc(def[0][0]) + '</p><small>' + esc(def[0][1]) + '</small></div>' + body + foot + '</div>';
+  }
+  function dropdown(id, label, panelHtml) {
+    return '<div class="ttb-nav-item"><button type="button" class="ttb-nav-trigger" aria-expanded="false" aria-controls="' + id + '">' + esc(label) + '</button>' + panelHtml + '</div>';
+  }
+  function grid(items, three) { return '<div class="ttb-nav-menu-grid' + (three ? ' ttb-nav-three' : '') + '">' + items.map(rich).join('') + '</div>'; }
+  var bizMenu = function (id) { return dropdown(id, S.biz, panel(id, 'business', C.biz, grid(C.biz[1]))); };
+  var proMenu = function (id) { return dropdown(id, S.pro, panel(id, 'pro', C.pro, grid(C.pro[1]))); };
+  var areasBody = '<div class="ttb-nav-menu-grid">' + C.areas[1].map(function (g) {
+    return '<section class="ttb-nav-support-group"><p class="ttb-nav-group-title"><span class="ttb-nav-symbol">' + svg(g[0]) + '</span>' + esc(g[1]) + '</p>' +
+      g[2].map(function (x) { return link(u(x[1]), esc(x[0])); }).join('') + '</section>';
+  }).join('') + '</div>';
+
+  /* language: reuse the site's own setlang links (keeps the current page) */
+  function langHref(code) {
+    var a = D.querySelector('.header a[href*="/' + code + '/setlang"]');
+    return a ? a.getAttribute('href') : '/' + code + '/setlang?l=' + code.replace('-', '_');
+  }
+  function langMenu(id) {
+    var cur = L.toUpperCase();
+    var row = function (code, l, name) {
+      var on = code === P;
+      return '<a class="ttb-nav-link" hreflang="' + l + '" lang="' + l + '" href="' + esc(langHref(code)) + '"' + (on ? ' aria-current="true"' : '') + '>' + flag(l) + ' ' + name + (on ? ' <span aria-hidden="true">✓</span>' : '') + '</a>';
+    };
+    return '<div class="ttb-nav-item ttb-nav-lang"><button type="button" class="ttb-nav-trigger" aria-label="' + S.lang + ': ' + cur + '" aria-expanded="false" aria-controls="' + id + '">' + flag(L) + ' ' + cur + '</button>' +
+      '<div class="ttb-nav-panel ttb-nav-lang-panel" id="' + id + '" hidden>' + row('en-US', 'en', 'English') + row('es-ES', 'es', 'Español') +
+      '<span class="ttb-nav-link ttb-nav-pending">' + flag('tr') + ' Türkçe <small class="ttb-nav-pending-note">' + S.soon + '</small></span></div></div>';
+  }
+
+  /* account */
+  function accLink(ic, label, href) {
+    return '<a class="ttb-nav-link" href="' + esc(href) + '"><span class="ttb-nav-symbol">' + svg(ic) + '</span>' + esc(label) + '</a>';
+  }
+  /* icon that opens a panel */
+  function tool(id, label, content, panelHtml) {
+    return '<div class="ttb-nav-item"><button type="button" class="ttb-nav-trigger ttb-nav-acc-trigger" aria-label="' + esc(label) + '" title="' + esc(label) + '" aria-expanded="false" aria-controls="' + id + '">' + content + '</button>' +
+      '<div class="ttb-nav-panel ttb-nav-acc-panel" id="' + id + '" hidden>' + panelHtml + '</div></div>';
+  }
+  /* icon that goes straight to a page */
+  function iconLink(label, content, href) {
+    return '<a class="ttb-nav-acc-trigger ttb-nav-acc-link" href="' + esc(href) + '" aria-label="' + esc(label) + '" title="' + esc(label) + '">' + content + '</a>';
+  }
+
+  /* ---------- build ---------- */
+  function build(header) {
+    if (built) return; built = true;
+    var mode = window.TTB_NAV_MODE;
+    var creditEl = D.getElementById('user-credit');
+    var signed = mode ? mode === 'signed' : !!creditEl;
+    var credit = creditEl ? creditEl.textContent.trim() : '0';
+    var nameEl = header.querySelector('.profile-link');
+    var name = ((nameEl && (nameEl.getAttribute('title') || nameEl.textContent)) || '').trim();
+    var parts = name.split(/\s+/).filter(Boolean);
+    var initials = (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : name.slice(0, 2)).toLocaleUpperCase(L) || '•';
+    if (signed) H.classList.add('ttb-nav-signed');
+
+    var APPTS = DASH + '?t=appointments', IM = '/' + P + '/im';
+    var accountMenu = accLink('user', S.profile, '/' + P + '/profile') + accLink('help', S.help, u(C.links.help)) + accLink('logout', S.logout, '/' + P + '/logout');
+    var walletPanel = '<div class="ttb-nav-balance"><small>' + S.avail + '</small><div><span data-ttb-credit style="font-size:inherit">' + esc(credit) + '</span> <span>' + S.credits + '</span></div></div>' +
+      accLink('route', S.history, tab(7)) + accLink('help', S.how, u(C.links.faq)) +
+      (ADD_CREDITS_URL ? '<a class="ttb-nav-link ttb-nav-cta" href="' + esc(ADD_CREDITS_URL) + '">' + S.add + '</a>' : '');
+    var wallet = function (id, compact) {
+      return tool(id, S.avail + ': ' + credit, '<span class="ttb-nav-wallet">' + svg('wallet') + ' <span data-ttb-credit>' + esc(credit) + '</span>' + (compact ? '' : ' ' + S.credits) + '</span>', walletPanel);
+    };
+
+    var utility = signed
+      ? bizMenu('ttb-u-biz') + proMenu('ttb-u-pro') +
+        '<div class="ttb-nav-acc-tools">' + wallet('ttb-d-wallet', false) +
+        iconLink(S.appts, svg('calendar'), APPTS) +
+        iconLink(S.msgs, svg('chat') + '<span class="ttb-im-slot"></span>', IM) +
+        tool('ttb-d-acct', S.acct, '<span class="ttb-nav-avatar">' + esc(initials) + '</span>', accountMenu) + '</div>' + langMenu('ttb-d-lang')
+      : '<span class="ttb-nav-tagline">' + S.tagline + '</span>' + bizMenu('ttb-u-biz') + proMenu('ttb-u-pro') +
+        '<a class="ttb-nav-plain" href="/' + P + '/login">' + S.login + '</a><a class="ttb-nav-plain ttb-nav-signup" href="/' + P + '/signup">' + S.signup + '</a>' + langMenu('ttb-d-lang');
+
+    var mainNav =
+      dropdown('ttb-services', S.services, panel('ttb-services', 'services', C.services, grid(C.services[1], true))) +
+      dropdown('ttb-areas', S.areas, panel('ttb-areas', 'areas', C.areas, areasBody)) +
+      dropdown('ttb-resources', S.resources, panel('ttb-resources', 'resources', C.resources, grid(C.resources[1], true))) +
+      '<div class="ttb-nav-m-aud">' + bizMenu('ttb-m-biz') + proMenu('ttb-m-pro') + '</div>' +
+      '<div class="ttb-nav-m-cta">' + (signed
+        ? '<a class="ttb-nav-link ttb-nav-secondary" href="' + DASH + '">' + S.dash + '</a><a class="ttb-nav-link ttb-nav-cta" href="' + u(C.services[2][1]) + '">' + S.find + '</a>' + langMenu('ttb-m-lang')
+        : '<a class="ttb-nav-link ttb-nav-secondary" href="/' + P + '/login">' + S.login + '</a><a class="ttb-nav-link ttb-nav-secondary ttb-nav-signup" href="/' + P + '/signup">' + S.signup + '</a><a class="ttb-nav-link ttb-nav-cta" href="' + u(C.services[2][1]) + '">' + S.find + '</a>') + '</div>';
+
+    var actions = '<a class="ttb-nav-cta ttb-nav-desktop-cta" href="' + u(C.services[2][1]) + '">' + S.find + '</a>' +
+      (signed ? '<div class="ttb-nav-m-tools">' + wallet('ttb-m-wallet', true) + '</div>' : '<div class="ttb-nav-m-lang">' + langMenu('ttb-m-lang') + '</div>');
+
+    var bottom = signed ? '<nav class="ttb-nav-bottom" aria-label="' + S.acct + '">' +
+      '<a href="/' + P + '/">' + svg('home') + '<span>' + S.home + '</span></a>' +
+      '<a href="' + APPTS + '">' + svg('calendar') + '<span>' + S.sessions + '</span></a>' +
+      '<a href="' + IM + '">' + svg('chat') + '<span>' + S.msgs + '</span><span class="ttb-nav-unread" data-ttb-im hidden></span></a>' +
+      '<a href="' + u(C.services[2][1]) + '">' + svg('search') + '<span>' + S.findS + '</span></a>' +
+      tool('ttb-m-acct', S.acct, svg('user') + '<span>' + S.account + '</span>', accountMenu) + '</nav>' : '';
+
+    var root = D.createElement('div');
+    root.className = 'ttb-nav';
+    root.innerHTML =
+      '<div class="ttb-nav-utility"><div class="ttb-nav-in">' + utility + '</div></div>' +
+      '<div class="ttb-nav-bar"><div class="ttb-nav-in"><div class="ttb-nav-logo"></div>' +
+      '<nav class="ttb-nav-main" id="ttb-nav-main" aria-label="' + S.nav + '">' + mainNav + '</nav>' +
+      '<div class="ttb-nav-actions">' + actions + '</div>' +
+      '<button type="button" class="ttb-nav-toggle" aria-label="' + S.open + '" aria-expanded="false" aria-controls="ttb-nav-main">☰</button></div></div>' + bottom;
+
+    /* keep the site's own logo element */
+    var logoA = header.querySelector('.logo a') || (function () { var a = D.createElement('a'); a.href = '/' + P + '/'; a.innerHTML = '<img src="/images/logo.webp" alt="TimeToBetter">'; return a; })();
+    root.querySelector('.ttb-nav-logo').appendChild(logoA);
+    header.appendChild(root);
+
+    /* live data */
+    var setCredit = function () { var v = creditEl ? creditEl.textContent.trim() : credit; root.querySelectorAll('[data-ttb-credit]').forEach(function (e) { e.textContent = v; }); };
+    if (creditEl && window.MutationObserver) new MutationObserver(setCredit).observe(creditEl, { childList: true, characterData: true, subtree: true });
+    var im = D.getElementById('IMwaitingMessage'), slot = root.querySelector('.ttb-im-slot');
+    if (im && slot) {
+      slot.parentNode.replaceChild(im, slot);
+      var mirror = function () {
+        var t = im.textContent.trim(), show = t && t !== '0' && getComputedStyle(im).display !== 'none';
+        root.querySelectorAll('[data-ttb-im]').forEach(function (b) { b.textContent = t; b.hidden = !show; });
+      };
+      mirror();
+      if (window.MutationObserver) new MutationObserver(mirror).observe(im, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
+    }
+    root.querySelectorAll('a[href]').forEach(function (a) { if (a.pathname === location.pathname && !a.hash && !a.search && !/setlang/.test(a.href)) a.setAttribute('aria-current', 'page'); });
+
+    behave(root);
+  }
+
+  /* ---------- behaviour ---------- */
+  function behave(root) {
+    var nav = root.querySelector('.ttb-nav-main'), toggle = root.querySelector('.ttb-nav-toggle');
+    var triggers = [].slice.call(root.querySelectorAll('.ttb-nav-trigger'));
+    var mq = window.matchMedia('(max-width:999px)');
+    var pane = function (b) { return D.getElementById(b.getAttribute('aria-controls')); };
+    var set = function (b, open) { b.setAttribute('aria-expanded', String(open)); pane(b).hidden = !open; };
+    var close = function (except) { triggers.forEach(function (b) { if (b !== except) set(b, false); }); };
+    var overflow = '';
+    var mobileOpen = function (open) {
+      var was = nav.classList.contains('ttb-nav-open');
+      nav.classList.toggle('ttb-nav-open', open);
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.setAttribute('aria-label', open ? S.close : S.open);
+      toggle.textContent = open ? '×' : '☰';
+      if (open && !was) { overflow = D.body.style.overflow; D.body.style.overflow = 'hidden'; }
+      else if (!open && was) { D.body.style.overflow = overflow; close(); }
+    };
+    var place = function (b) {
+      var p = pane(b);
+      if (!p.classList.contains('ttb-nav-refined') || mq.matches) return;
+      p.style.setProperty('--ttb-left', '0px');
+      var r = p.getBoundingClientRect();
+      p.style.setProperty('--ttb-left', Math.max(16 - r.left, Math.min(0, window.innerWidth - 16 - r.right)) + 'px');
+    };
+    root.addEventListener('click', function (e) {
+      var b = e.target.closest('.ttb-nav-trigger');
+      if (b) { var open = b.getAttribute('aria-expanded') !== 'true'; close(b); set(b, open); if (open) place(b); return; }
+      if (e.target.closest('.ttb-nav-toggle')) { mobileOpen(!nav.classList.contains('ttb-nav-open')); return; }
+      if (e.target.closest('a[href]')) { mobileOpen(false); close(); }
+    });
+    D.addEventListener('click', function (e) { if (!root.contains(e.target)) close(); });
+    D.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      var b = triggers.filter(function (t) { return t.getAttribute('aria-expanded') === 'true'; })[0];
+      if (b) { close(); b.focus(); } else if (nav.classList.contains('ttb-nav-open')) { mobileOpen(false); toggle.focus(); }
+    });
+    root.addEventListener('focusout', function (e) {
+      if (!e.relatedTarget) return;
+      var item = e.target.closest('.ttb-nav-item');
+      if (item && !item.contains(e.relatedTarget)) { var b = item.querySelector('.ttb-nav-trigger'); if (b) set(b, false); }
+    });
+    var onMq = function () { mobileOpen(false); close(); };
+    if (mq.addEventListener) mq.addEventListener('change', onMq); else mq.addListener(onMq);
+    window.addEventListener('resize', function () { triggers.filter(function (b) { return b.getAttribute('aria-expanded') === 'true'; }).forEach(place); });
+  }
+
+  /* dashboard deep links: /profile/dashboard/#ttb-tab=7 -> p2SwitchTab(7) */
+  function applyTab() {
+    var t = location.hash.match(/ttb-tab=(\d+)/);
+    if (t && /\/profile\/dashboard/.test(location.pathname) && typeof window.p2SwitchTab === 'function') window.p2SwitchTab(+t[1]);
+  }
+  window.addEventListener('load', applyTab);
+  window.addEventListener('hashchange', applyTab);
+
+  /* ---------- start as soon as the header has been parsed ---------- */
+  function boot() {
+    var h = D.querySelector('header.header');
+    if (!h || (!h.nextElementSibling && D.readyState === 'loading')) return false;
+    try { build(h); } catch (err) { H.classList.remove('ttb-nav-on', 'ttb-nav-signed'); if (window.console) console.error('[ttb-nav]', err); }
+    return true;
+  }
+  if (!boot()) {
+    var mo = new MutationObserver(function () { if (boot()) mo.disconnect(); });
+    mo.observe(H, { childList: true, subtree: true });
+    D.addEventListener('DOMContentLoaded', function () { mo.disconnect(); boot(); });
+  }
+})();
+/* ttb-nav end */
+
+/* =====================================================================
    TimeToBetter - Uzmanlar (Team) sayfası
    - Bölüm başlıkları, konular, servisler, ünvanlar, diller, "Book Now",
      "Apply Filter" gibi metinler platformdan okunur.
