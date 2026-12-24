@@ -1022,6 +1022,21 @@ window.FK_VIDEOS = window.FK_VIDEOS || {
   tdee_korumak:     '', /* yakında */
   tdee_kas_kazanmak:''  /* yakında */
 };
+/* Sonuç videosunun başlığı: "<aşağıdaki cümle> Sonucunu Erhan Ünal yorumluyor" */
+window.FK_VIDEO_KOC = window.FK_VIDEO_KOC || 'Erhan Ünal';
+window.FK_VIDEO_BASLIK = window.FK_VIDEO_BASLIK || {
+  bmi_zayif:        'Kilon düşük.',
+  bmi_saglikli:     'Kilon sağlıklı aralıkta.',
+  bmi_fazla_kilolu: 'Kilon fazla.',
+  bmi_obez:         'Kilon obezite aralığında.',
+  yag_atletik:      'Yağ oranın atletik seviyede.',
+  yag_fit:          'Yağ oranın fit seviyede.',
+  yag_ortalama:     'Yağ oranın ortalama.',
+  yag_yuksek:       'Yağ oranın yüksek.',
+  tdee_yag_yakmak:  'Hedefin yağ yakmak.',
+  tdee_korumak:     'Hedefin kilonu korumak.',
+  tdee_kas_kazanmak:'Hedefin kas kazanmak.'
+};
 /* Öneri linkleri */
 window.FK_LINKS = window.FK_LINKS || {
   ders:      { title: 'Bire Bir Dersler', url: '/uzmanlar', icon: 'fa-user-friends', text: 'Eğitmeninle bire bir; sana özel program ve yakın takip.', cta: 'Eğitmenleri incele' },
@@ -1072,7 +1087,7 @@ window.FK_RECO = window.FK_RECO || {
   function parseVideo(url) {
     if (!url) return null;
     var m = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/);
-    if (m) return { type: 'iframe', src: 'https://www.youtube-nocookie.com/embed/' + m[1] + '?autoplay=1&rel=0', thumb: 'https://i.ytimg.com/vi/' + m[1] + '/hqdefault.jpg' };
+    if (m) return { type: 'iframe', src: 'https://www.youtube-nocookie.com/embed/' + m[1] + '?autoplay=1&rel=0', thumb: 'https://i.ytimg.com/vi/' + m[1] + '/maxresdefault.jpg', thumb2: 'https://i.ytimg.com/vi/' + m[1] + '/hqdefault.jpg' };
     m = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
     if (m) return { type: 'iframe', src: 'https://player.vimeo.com/video/' + m[1] + '?autoplay=1', thumb: null };
     if (/\.(mp4|webm|mov)(\?|$)/i.test(url)) return { type: 'video', src: url, thumb: null };
@@ -1085,7 +1100,11 @@ window.FK_RECO = window.FK_RECO || {
     var hero = box.closest('.fkh-hero-in');
     if (!v) { if (hero) hero.classList.add('fkh-novideo'); else box.style.display = 'none'; return false; }
     if (hero) hero.classList.remove('fkh-novideo');
-    if (v.thumb && !$('img.fkh-thumb', box)) { var im = el('img', 'fkh-thumb'); im.alt = ''; im.loading = 'lazy'; im.src = v.thumb; box.insertBefore(im, box.firstChild); }
+    if (v.thumb && !$('img.fkh-thumb', box)) { var im = el('img', 'fkh-thumb'); im.alt = ''; im.loading = 'lazy'; 
+      /* büyük kapak (1280x720) yoksa YouTube 120px'lik boş görsel döner; o zaman küçük kapağa düş */
+      var small = function () { if (v.thumb2 && im.src !== v.thumb2) im.src = v.thumb2; };
+      im.onerror = small; im.onload = function () { if (im.naturalWidth <= 120) small(); };
+      im.src = v.thumb; box.insertBefore(im, box.firstChild); }
     var play = $('.fkh-play', box);
     if (!play) { play = el('a', 'fkh-play'); play.href = '#'; play.appendChild(icon('fa-play')); box.appendChild(play); }
     play.setAttribute('aria-label', 'Videoyu oynat');
@@ -1248,7 +1267,7 @@ window.FK_RECO = window.FK_RECO || {
         if (parseVideo((window.FK_VIDEOS || {})[r.key])) {
           var vc = el('div', 'fkt-card fkt-video');
           vc.appendChild(el('span', 'fkt-eyebrow', 'Sonucuna özel video'));
-          vc.appendChild(el('h2', '', r.cat + (tool === 'bmr' ? ' hedefin için koçumuzun önerileri' : ' sonucunu koçumuz yorumluyor')));
+          vc.appendChild(el('h2', '', ((window.FK_VIDEO_BASLIK || {})[r.key] || '') + ' Sonucunu ' + window.FK_VIDEO_KOC + ' yorumluyor'));
           var box = el('div', 'fkh-video'); vc.appendChild(box); res.appendChild(vc);
           mountVideo(box, r.key);
         }
