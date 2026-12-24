@@ -9,9 +9,6 @@
 
 
 
-if (window.isCategory) document.documentElement.classList.add('is-category');
-
-
 async function runcustom(){
 
 $('i.fas.fa-globe.text-primary').removeClass('text-primary').css('font-size', 'x-large');
