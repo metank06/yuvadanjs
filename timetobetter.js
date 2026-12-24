@@ -7,6 +7,11 @@
   setTimeout(hide, 6000); /* güvenlik: en geç 6 sn'de kalkar */
 })();
 
+
+
+if (window.isCategory) document.documentElement.classList.add('is-category');
+
+
 async function runcustom(){
 
 $('i.fas.fa-globe.text-primary').removeClass('text-primary').css('font-size', 'x-large');
@@ -209,9 +214,9 @@ title.prepend('<span class="busy2">Busy</span>');
 
 if(isCategory){
 
-var agent = $('.agents.bg');
-var content = $('.more-less');
-$(agent).prepend(content);
+//var agent = $('.agents.bg');
+//var content = $('.more-less');
+//$(agent).prepend(content);
 
 if(isEnglishVersion()){
 $('.section-content').attr('id', 'professionals');
@@ -221,7 +226,7 @@ $('.section-content').attr('id', 'equipo');
 }
  
 //$('.page-title').remove();
-$('.page-header').remove();
+//$('.page-header').remove();
 //$('.homepage-search-title').remove();
 
 
