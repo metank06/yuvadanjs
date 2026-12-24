@@ -1,3 +1,12 @@
+/* ==== Loader: sayfa tam yüklenince perdeyi kaldırır (görünümü Custom CSS'in en sonunda) ==== */
+(function () {
+  if (window.__ttbLoader) return; window.__ttbLoader = 1;
+  function hide() { document.documentElement.classList.add('page-loaded'); }
+  function ready() { setTimeout(hide, 200); }
+  if (document.readyState === 'complete') ready(); else window.addEventListener('load', ready);
+  setTimeout(hide, 6000); /* güvenlik: en geç 6 sn'de kalkar */
+})();
+
 /* =====================================================================
    TimeToBetter - Uzmanlar (Team) sayfası
    - Bölüm başlıkları, konular, servisler, ünvanlar, diller, "Book Now",
