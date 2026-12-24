@@ -7,6 +7,485 @@
   setTimeout(hide, 6000); /* güvenlik: en geç 6 sn'de kalkar */
 })();
 
+async function runcustom(){
+
+$('i.fas.fa-globe.text-primary').removeClass('text-primary').css('font-size', 'x-large');
+
+$('div.package-info-utitle-text').each(function( index ) {
+$('div.package-info-utitle-text').addClass('notranslate').attr('translate', 'no');
+if($('div.package-info-utitle-text')[index].innerText == 'GURULIZE'){
+$('div.package-info-utitle-text')[index].innerText="TIMETOBETTER";
+}
+$('div.package-info-utitle-text')[index].title="This is the communication platform where you will have a session on";
+});
+
+
+if(window.location.pathname == '/' ){
+$( ".welcome.flex" ).remove();
+}
+
+if(window.location.pathname == '/therapies' ){
+$('.agents.bg').css('order','3');
+}
+
+if(window.location.pathname == '/nutrition' ){
+$('.agents.bg').css('order','3');
+}
+
+$('.agents.bg').attr('id','agents');
+
+
+
+var counters = $(".count");
+var countersQuantity = counters.length;
+var counter = [];
+
+for (i = 0; i < countersQuantity; i++) {
+    counter[i] = parseInt(counters[i].innerHTML);
+}
+
+var count = function (start, value, id) {
+    var localStart = start;
+    setInterval(function () {
+        if (localStart < value) {
+            localStart += 100;
+            if (localStart > value) {
+                localStart = value;
+            }
+            counters[id].innerHTML = localStart;
+        }
+    }, 40);
+}
+
+for (j = 0; j < countersQuantity; j++) {
+    count(0, counter[j], j);
+}
+
+$('.count').each(function () {
+    $(this).prop('Counter', 0).animate({
+        Counter: $(this).text()
+    }, {
+        duration: 3300,
+        easing: 'swing',
+        step: function (now) {
+            var roundedNow = Math.ceil(now / 100) * 100;
+            if (roundedNow > $(this).text()) {
+                roundedNow = $(this).text();
+            }
+            $(this).text(roundedNow);
+        }
+    });
+});
+
+
+
+ var btn = $('#button');
+
+    $(window).scroll(function () {
+        if ($(window).scrollTop() > 300) {
+            btn.addClass('show');
+        }
+        else {
+            btn.removeClass('show');
+        }
+    });
+    btn.on('click', function (e) {
+        e.preventDefault();
+        $('html, body').animate({ scrollTop: 0 }, '300');
+    });
+$('#owl-carouselone').owlCarousel({
+        loop: true,
+        margin: 30,
+        nav: true,
+        responsive: {
+            0: {
+                items: 1
+            },
+            500: {
+                items: 2,
+                margin: 15
+            },
+            600: {
+                items: 3,
+                margin: 15
+            },
+            1000: {
+                items: 3
+            },
+            1400: {
+                items: 3
+            },
+            1600: {
+                items: 3
+            }
+        }
+    });
+$('.owl-prev').attr('title','Previous');
+$('.owl-next').attr('title','Next');
+
+    $('#owl-carouseltwo').owlCarousel({
+        loop: true,
+        margin: 30,
+        nav: true,
+        responsive: {
+            0: {
+                items: 1
+            },
+            500: {
+                items: 2,
+                margin: 15
+            },
+            600: {
+                items: 3,
+                margin: 15
+            },
+            700: {
+                items: 3,
+                margin: 15
+            },
+            1000: {
+                items: 3
+            }
+        }
+    });
+$('.owl-prev').attr('title','Previous');
+$('.owl-next').attr('title','Next');
+
+let searchParams = new URLSearchParams(window.location.search);
+let paramvalue = searchParams.get('editor');
+let param = searchParams.has('editor');
+
+if(!param){
+    $('#owl-carouselfour').owlCarousel({
+        loop: true,
+        margin: 30,
+        nav: true,
+        responsive: {
+            0: {
+                items: 1
+            },
+            500: {
+                items: 2,
+                margin: 15
+            },
+            600: {
+                items: 2,
+                margin: 15
+            },
+            700: {
+                items: 2,
+                margin: 15
+            },
+            1000: {
+                items: 3
+            }
+        }
+    });
+$('.owl-prev').attr('title','Previous');
+$('.owl-next').attr('title','Next');
+}
+
+    document.querySelectorAll('.item').forEach((it)=>{
+
+    var status= $('> .item-c', it);
+    var image = $('> .item-c > .item-image', it);
+var title = $('> .item-c > .item-title', it);
+if(status.hasClass('online')){
+    image.css('border','4px solid #61b557');
+    title.prepend('<span class="available">Online</span>');
+
+}
+
+if(status.hasClass('offline')){
+    image.css('border','4px solid #000');
+title.prepend('<span class="offline2">Offline</span>');
+}
+
+if(status.hasClass('busy')){
+    image.css('border','4px solid #f10707');
+title.prepend('<span class="busy2">Busy</span>');
+}
+});
+
+if(isCategory){
+
+var agent = $('.agents.bg');
+var content = $('.more-less');
+$(agent).prepend(content);
+
+if(isEnglishVersion()){
+$('.section-content').attr('id', 'professionals');
+}
+else{
+$('.section-content').attr('id', 'equipo');
+}
+ 
+//$('.page-title').remove();
+$('.page-header').remove();
+//$('.homepage-search-title').remove();
+
+
+$('#owl-carouselfour').owlCarousel({
+            loop: true,
+            margin: 30,
+            nav: true,
+            responsive: {
+                0: {
+                    items: 1
+                },
+                500: {
+                    items: 2,
+                    margin: 15
+                },
+                600: {
+                    items: 3,
+                    margin: 15
+                },
+                700: {
+                    items: 3,
+                    margin: 15
+                },
+                1000: {
+                    items: 3
+                }
+            }
+        });
+$('.owl-prev').attr('title','Previous');
+$('.owl-next').attr('title','Next');
+}
+
+if(isAgentDetail){
+
+$('.nav-social li .i-facebook').attr('class','fab fa-facebook-f');
+$('.nav-social li .i-linkedin').attr('class','fab fa-linkedin-in');
+
+
+
+
+$('#content1').show();
+
+$('.profile-tabs input[type="radio"]').each(function() {
+        $(this).click(function() {
+            var contentID = $(this).attr('id').replace('tab', 'content');
+            $('.tab_content').hide(); // Tüm içerikleri gizle
+            $('#' + contentID).show(); // İlgili içeriği göster
+        });
+    });
+
+ var image = $('.profile-image img');
+var title = $('.profile-title');
+if($('.agent-status').hasClass('online')){
+    image.css('border','4px solid #61b557');
+    title.prepend('<span class="available">Online</span>');
+}
+
+if($('.agent-status').hasClass('busy')){
+    image.css('border','4px solid #f10707');
+title.prepend('<span class="busy2">Busy</span>');
+}
+
+if($('.agent-status').hasClass('offline')){
+    image.css('border','4px solid #000');
+title.prepend('<span class="offline2">Offline</span>');
+}
+
+ var owl = $('.testimonial .owl-carousel');
+    owl.owlCarousel({
+        margin: 30,
+        nav: false,
+        loop: true,
+        dots: true,
+        autoplay: false,
+        autoplayTimeout: 4500,
+        responsive: {
+            0: {
+                items: 1
+            },
+            768: {
+                items: 1
+            },
+            992: {
+                items: 1
+            }
+        }
+    });
+$('.owl-prev').attr('title','Previous');
+$('.owl-next').attr('title','Next');
+
+
+
+}
+
+if(window.location.pathname !== '/'  &&  window.location.pathname !== '/en-US/therapies'  &&  window.location.pathname.indexOf('en-US')==-1){
+     
+if($('.section-head').length>0){
+
+       $('.section-head').prepend('<span class="small-text">Miembros del Equipo</span>');
+    $('.title')[0].innerText="Conoce a nuestros profesionales"
+    $('.title')[0].innerHtml="Conoce a nuestros profesionales"
+   }
+}
+else{
+if($('.section-head').length>0){
+
+    $('.section-head').prepend('<span class="small-text">Team Members</span>');
+    $('.title')[0].innerText="Meet Our Therapist"
+    $('.title')[0].innerHtml="Meet Our Therapist"
+   }
+}
+
+
+$('.featured-blog > .container > .steps-title').html('<div class="generic-title text-center" style="margin-top: 60px;"><span class="small-text">Articles & Tips</span><h2 class="mb-0">Latest News & Blogs</h2></div>');
+
+$('.event.container > h2').html('<div class="generic-title text-center" style="margin-top: 60px;"><span class="small-text">Events</span><h2 class="mb-0">Upcoming Events</h2></div>');
+
+
+
+if(window.location.pathname == '/s/contact'){
+
+$('.page-body').css({'display':'flex','flex-wrap':'wrap','flex-direction':'row'});
+
+
+$('<div class="contact-left-sec"><div class="contact-detail"><figure class="mb-0"><img src="https://timetobetter.com/images/202407/987_57x53.png" alt="location-img"></figure><div class="contact-txt"><h4>Location:</h4><p class="mb-0">10 York Rd, London , SE1 7ND, UK</p></div></div><div class="contact-detail"><figure class="mb-0"><img src="https://timetobetter.com/images/202407/986_57x52.png" alt="phone-img"></figure><div class="contact-txt"><h4>Phone:</h4><a href="tel:+44 7340 800567">(+44 7340 800567)</a>  <a href="tel:+52 322 382 9091‬">(‪+52 322 382 9091‬) </a>                          </div></div><div class="contact-detail"><figure class="mb-0">                             <img src="https://timetobetter.com/images/202407/985_57x52.png" alt="mail-img"></figure><div class="contact-txt"><h4>Email us at:</h4>                             <a href="mailto:info@timetobetter.com">info@timetobetter.com</a><a href="mailto:appointments@timetobetter.com">appointments@timetobetter.com</a></div></div></div>').insertBefore($('.form-container'));
+
+
+};
+
+
+var acc = document.getElementsByClassName("accordion");
+var i;
+
+for (i = 0; i < acc.length; i++) {
+  acc[i].addEventListener("click", function() {
+    this.classList.toggle("accordion-active");
+    var panel = this.nextElementSibling;
+var p = panel.querySelector('p');
+    if (panel.style.maxHeight) {
+      panel.style.maxHeight = null;
+    } else {
+      panel.style.maxHeight = panel.scrollHeight + "px";
+    } 
+  });
+};
+
+if(window.location.pathname == '/blog'){
+
+document.querySelectorAll('.list-item').forEach((it)=>{
+var bloglink = $('> .post a', it).attr('href');
+var target = $('> .post > .post-author', it);
+    $(target).append('<a class="mb-0 read_more text-decoration-none" href="'+bloglink+'">Read More</a>');
+});
+}
+
+$('.profile-about-login').prepend('<img src="https://timetobetter.com/images/202407/959_38x33.png"/>');
+
+
+
+
+$("#contact-form").submit(function(event) {
+            // Formun varsayılan davranışını engelle, yani sayfanın yeniden yüklenmesini önle
+            event.preventDefault();
+
+            // #message2 id'sine sahip textarea'nın değerini al
+var data = new FormData(this);
+ var department= $("#department").val();
+ var time= $("#appt").val();
+ var date= $("#date").val();
+ var name= $("#name").val();
+ var email= $("#email").val();
+ var phone= $("#ikamet").val();
+
+            // #message id'sine sahip textarea'nın değerine ekleyerek güncelle
+if(email !== "" &&  name !== "" &&  phone !== ""){
+            $("#message").val(function(index, currentValue) {
+                return currentValue + '<br>  Department : ' + department+ '  <br> Time : ' + time+ ' <br>Date  :  ' + date;
+            });
+
+$.ajax({
+            url: "/contact",
+            type: "POST",
+            data: data,
+cache: false,
+                    dataType: 'json',
+                    processData: false,
+                    contentType: false,
+            success: function(response) {
+                // AJAX isteği başarılı olduğunda burası çalışır
+                // response, sunucudan dönen yanıttır
+                // Örneğin, başarılı bir gönderim durumunda kullanıcıya bir teşekkür mesajı gösterebilirsiniz
+               $('.response').html('<div class="alert alert-success">Congrats ' +name+ ', Thank you for your inquiry. Our sales team has been notified and will be in touch shortly.</div>');
+                // Başka işlemler yapılabilir, örneğin formun sıfırlanması veya başka bir sayfaya yönlendirme
+                $("#contact-form")[0].reset(); // Form sıfırlama
+                // Başka bir sayfaya yönlendirme
+                // window.location.href = "redirect-url";
+            },
+            error: function(xhr, status, error) {
+                // AJAX isteği başarısız olduğunda burası çalışır
+                // Hata durumunda kullanıcıya bir hata mesajı gösterebilirsiniz
+               $('.response').html('<div class="alert alert-success">Sorry, your email could not be sent at the moment. Please try again or contact this website admin to report this error message if the problem persist. Thanks.</div>');
+                console.error(xhr, status, error); // Hatanın nedeniyle ilgili detayları konsola yazdırma
+            }
+        });
+
+}
+        });
+
+
+$('<div class="shareon"><a class="linkedin"></a><a class="whatsapp"></a><a class="facebook"></a><a class="twitter"></a></div>').insertAfter('.social-area h5');
+Shareon.init();
+
+
+
+var owl = $('.singleblog-section .testimonial .owl-carousel');
+    owl.owlCarousel({
+        margin: 30,
+        nav: false,
+        loop: true,
+        dots: true,
+        autoplay: false,
+        autoplayTimeout: 4500,
+        responsive: {
+            0: {
+                items: 1
+            },
+            768: {
+                items: 1
+            },
+            992: {
+                items: 1
+            }
+        }
+    });
+$('.owl-prev').attr('title','Previous');
+$('.owl-next').attr('title','Next');
+}
+
+document.addEventListener("DOMContentLoaded", function(){
+
+runcustom();
+
+});
+
+ $(document).ready(function(){
+      var englishVersion = isEnglishVersion();
+      var locale = englishVersion ? 'Access Portal' : 'Accèso Pro';
+  $(".signup-btn").after(`
+    <a href="/expert" class="btn-profesional">
+        ${locale}
+    </a>
+  `); 
+
+});
+
+  AOS.init();
+  var code = null;
+ $.get("https://api.ipdata.co?api-key=2c300d81ad3275273c9feb6a6c86a6ea146ca8637dbdec654a8e66d7", function(response) {
+    code = response.languages[0].code;
+}, "jsonp");
+console.log(code);
+
+
+
 /* =====================================================================
    NASIL DÜZENLENİR (kısa rehber)
    ---------------------------------------------------------------------
