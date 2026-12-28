@@ -1,43 +1,4 @@
 /* ============================================================
-   ONLINEFALCAFE — SAYFA AÇILIŞ LOADER'I
-   Head'deki özel kodun EN BAŞINDA durmalı (ilk boyamadan önce çalışsın diye).
-   Overlay CSS'i custom.css'te (html.kb-ofc-loader).
-   ============================================================ */
-(function () {
-  var H = document.documentElement;
-  H.classList.add('kb-ofc-loader');
-  try {
-    var logo = document.createElement('img');
-    logo.className = 'kb-loader-logo';
-    logo.src = '/images/logo.png';
-    logo.alt = '';
-    logo.setAttribute('aria-hidden', 'true');
-    logo.style.display = 'none';            /* CSS gelmezse görünmesin */
-    H.appendChild(logo);
-  } catch (e) {}
-
-  var done = false, tries = 0;
-  function reveal() {
-    if (done) return;
-    /* Uzman detay sayfasında yeni tasarım kurulana kadar bekle (en fazla ~3 sn) */
-    if (H.classList.contains('kb-agent-detail') && !H.classList.contains('kb-uzman-built') && tries++ < 60) {
-      setTimeout(reveal, 50); return;
-    }
-    done = true;
-    requestAnimationFrame(function () {
-      requestAnimationFrame(function () { H.classList.add('kb-ready'); });
-    });
-  }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () { setTimeout(reveal, 0); });
-  } else reveal();
-  window.addEventListener('load', function () { setTimeout(function () { H.classList.add('kb-ready'); }, 300); });
-  /* geri tuşu (bfcache) ile dönülünce overlay takılı kalmasın */
-  window.addEventListener('pageshow', function (e) { if (e.persisted) H.classList.add('kb-ready'); });
-})();
-
-
-/* ============================================================
    ONLINEFALCAFE — /uzmanlar (Yorumcular) + kategori sayfaları
    Kaynak: Claude Design "Onlinefalcafe Uzman Kartlari.dc.html"
 
@@ -1237,6 +1198,9 @@ $("#message").attr("placeholder", "Mesajınız");
 (function () {
   var IG_URL = 'https://www.instagram.com/onlinefalcafem';
   var LABEL = 'Çevrimiçi Destek';
+  /* mesajlaşma sayfasında (/im, /tr-TR/im ...) buton görünmesin */
+  if (/^(\/[a-z]{2}-[a-z]{2})?\/im(\/|$)/i.test(location.pathname)) return;
+
   function add() {
     if (!document.body || document.querySelector('.ofc-ig-support')) return;
     var a = document.createElement('a');
