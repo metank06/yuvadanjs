@@ -34,7 +34,7 @@
   window.addEventListener('load', function () { setTimeout(function () { H.classList.add('kb-ready'); }, 300); });
   /* geri tuşu (bfcache) ile dönülünce overlay takılı kalmasın */
   window.addEventListener('pageshow', function (e) { if (e.persisted) H.classList.add('kb-ready'); });
-})()
+})();
 
 
 /* ============================================================
