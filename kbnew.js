@@ -982,19 +982,6 @@ H.classList.add('kb-agent-detail');
 function $(s, r) { return (r || document).querySelector(s); }
 function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
 function mv(el, parent) { if (el && parent) parent.appendChild(el); }
-function catIcon(name) {
-var n = (name || '').toLocaleLowerCase('tr');
-if (/kahve/.test(n)) return 'fas fa-mug-hot';
-if (/tarot|kart|katina/.test(n)) return 'fas fa-clone';
-if (/aşk|ask|ilişk|ilisk|sevgi|gönül|gonul/.test(n)) return 'fas fa-heart';
-if (/yıldız|yildiz|astro|burç|burc|gezegen/.test(n)) return 'fas fa-star';
-if (/enerji|spirit|şifa|sifa|çakra|cakra|reiki/.test(n)) return 'fas fa-bolt';
-if (/durugör|durugor|medyum|sezgi|görü|goru/.test(n)) return 'fas fa-eye';
-if (/rüya|ruya/.test(n)) return 'fas fa-moon';
-if (/el fal|avuç|avuc/.test(n)) return 'fas fa-hand-sparkles';
-if (/numero|sayı|sayi/.test(n)) return 'fas fa-calculator';
-return 'fas fa-gem';
-}
 function placePackages() {
 var mount = $('#kb-pkg .kb-pkg-mount');
 if (!mount) return false;
@@ -1176,9 +1163,7 @@ function updateReviewCounts(fallbackCount) {
 fetchAllReviews().then(function (revs) {
 var total = revs ? revs.length : fallbackCount;
 var rcEl = document.querySelector('.kb-rc');
-if (rcEl) rcEl.textContent = '(' + total + ')';
-var metaLast = document.querySelector('.kb-meta span:last-child');
-if (metaLast) metaLast.innerHTML = '<i class="far fa-star"></i> ' + total + ' değerlendirme';
+if (rcEl) rcEl.textContent = '(' + total + ' yorum)';
 var tab = document.querySelector('.kb-tab[href="#kb-rev"]');
 if (tab) tab.innerHTML = '<i class="far fa-comments"></i> Yorumlar (' + total + ')';
 });
@@ -1238,18 +1223,14 @@ wrap.innerHTML =
 + '<a href="/tr-TR/uzmanlar">Yorumcular</a><span class="sep">›</span><span class="cur">' + name + '</span></nav>'
 + '<div class="prof-header"><div class="ph-main"><div class="ph-photo"></div><div class="ph-id"></div></div>'
 + '<div class="call-card"></div></div>'
-+ '<div class="kb-spec-bar"></div>'
 + '<div class="kb-panels"></div>';
 top.parentNode.insertBefore(wrap, top);
 var phPhoto = $('.ph-photo', wrap), phId = $('.ph-id', wrap),
-callCard = $('.call-card', wrap), specBar = $('.kb-spec-bar', wrap), panels = $('.kb-panels', wrap);
+callCard = $('.call-card', wrap), panels = $('.kb-panels', wrap);
 mv($('.profile-image', left), phPhoto);
-if (!$('.kb-photo-status', phPhoto)) {
-var isOnline = !!(top && /\bonline\b/.test(top.className || ''));
-var st = document.createElement('span'); st.className = 'kb-photo-status ' + (isOnline ? 'kb-online' : 'kb-offline');
-st.title = isOnline ? 'Çevrimiçi' : 'Çevrimdışı';
-phPhoto.appendChild(st);
-}
+var st = document.createElement('div'); st.className = 'kb-status';
+st.innerHTML = '<span class="kb-on">Şu an online</span><span class="kb-busy">Meşgul</span><span class="kb-off">Çevrimdışı</span>';
+phId.appendChild(st);
 mv($('.profile-title', left), phId);
 var movedTitle = $('.profile-title', phId);
 if (movedTitle) { Array.prototype.slice.call(movedTitle.childNodes).forEach(function (n) { if (n.nodeType === 3) movedTitle.removeChild(n); }); }
@@ -1260,25 +1241,21 @@ vb.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 titleH1.appendChild(vb);
 }
 var rc = $$('.profile-content.comments .review').filter(function (r) { return $('.review-comment', r); }).length;
-var rateRow = document.createElement('div'); rateRow.className = 'kb-rate'; phId.appendChild(rateRow);
+var rateRow = document.createElement('a'); rateRow.className = 'kb-rate'; rateRow.href = '#kb-rev'; phId.appendChild(rateRow);
+rateRow.addEventListener('click', function (e) { e.preventDefault(); showPanel('#kb-rev', true); });
 mv($('.profile-review-stars.pv', left), rateRow);
-var rcEl = document.createElement('span'); rcEl.className = 'kb-rc'; rcEl.textContent = '(' + rc + ')'; rateRow.appendChild(rcEl);
-var tagText = unvan || cats[0] || '';
-if (tagText) { var tag = document.createElement('span'); tag.className = 'kb-spec-tag'; tag.textContent = tagText; phId.appendChild(tag); }
+var rcEl = document.createElement('span'); rcEl.className = 'kb-rc'; rcEl.textContent = '(' + rc + ' yorum)'; rateRow.appendChild(rcEl);
+var tags = unvan && cats.indexOf(unvan) < 0 ? [unvan].concat(cats) : cats;
+if (tags.length) {
+var tagRow = document.createElement('div'); tagRow.className = 'kb-tags';
+tags.forEach(function (t) { var tag = document.createElement('span'); tag.textContent = t; tagRow.appendChild(tag); });
+phId.appendChild(tagRow);
+}
 mv($('.profile-excerpt', left), phId);
-var lang = (($('.profile-left-languages', left) || {}).textContent || '').trim();
-if (lang) { var m = document.createElement('div'); m.className = 'kb-meta'; m.innerHTML = '<span><i class="far fa-comment-dots"></i> ' + lang + '</span><span><i class="far fa-star"></i> ' + rc + ' değerlendirme</span>'; phId.appendChild(m); }
 var cch = document.createElement('h3'); cch.textContent = 'Benimle hemen görüşmeye başla'; callCard.appendChild(cch);
 mv($('.agent-profile-price', left), callCard);
 mv($('.profile-buttons', left), callCard);
 var lock = document.createElement('span'); lock.className = 'cc-lock'; lock.innerHTML = '<i class="fas fa-lock"></i> Telefon numaran gizli kalır'; callCard.appendChild(lock);
-if (cats.length) {
-cats.forEach(function (t) {
-var c = document.createElement('span'); c.className = 'kb-cat';
-c.innerHTML = '<i class="' + catIcon(t) + '"></i> ' + t;
-specBar.appendChild(c);
-});
-} else { specBar.style.display = 'none'; }
 var tabs = document.createElement('div'); tabs.className = 'kb-tabs';
 tabs.innerHTML = '<a class="kb-tab" href="#kb-about"><i class="far fa-user"></i> Hakkında</a>'
 + '<a class="kb-tab active" href="#kb-pkg"><i class="far fa-gem"></i> Paketler</a>'
