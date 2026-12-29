@@ -226,25 +226,26 @@ $('.agents .item').find(".active[rel='service-message']").parents('.item').show(
 });
 
 
-$(document).ready(function() {
-document.querySelectorAll('.item').forEach((it)=>{
+/* Native kartta başlık, yıldız ve fiyatı fotoğrafın yanına taşır */
+function kbArrangeCard(it) {
 var div = $('> .item-c > .profile-review-stars', it);
-   var link = $('> .item-c > .item-title', it);
+var link = $('> .item-c > .item-title', it);
 var image = $('> .item-c > .item-image', it);
-    var price = $('> .item-c > .agent-card-list-price', it);
-var status= $('> .item-c > .status-icon', it);
-if(div.length){
-$(div).prepend($(price));
-    $(div).prepend($(link));
-    $(image).append($(div));
-$(link).append($(status));
-}else {
-$(image).append($(link));
-$(link).append($(status));
-$(link).append($(price));
+var price = $('> .item-c > .agent-card-list-price', it);
+var status = $('> .item-c > .status-icon', it);
+if (div.length) {
+div.prepend(price);
+div.prepend(link);
+image.append(div);
+link.append(status);
+} else {
+image.append(link);
+link.append(status);
+link.append(price);
 }
-
-});
+}
+$(document).ready(function() {
+document.querySelectorAll('.item').forEach(kbArrangeCard);
 
 $('.status-icon i').remove();
 $('<span> Kredi</span>').appendTo('.agent-card-list-price-cre');
@@ -1392,7 +1393,7 @@ var ccNum = cc ? (cc.textContent || '').replace(/[^0-9]/g, '') : '';
 if (action && !ic.querySelector('.kb-exp-meta')) {
 var meta = document.createElement('div');
 meta.className = 'kb-exp-meta';
-var html = '<span class="kb-on">Şu an online</span><span class="kb-off">Çevrimdışı</span>';
+var html = '<span class="kb-on">Şu an online</span><span class="kb-busy">Meşgul</span><span class="kb-off">Çevrimdışı</span>';
 if (ccNum) html += '<span class="kb-yorum"><i class="far fa-comment-dots"></i> ' + ccNum + ' yorum</span>';
 meta.innerHTML = html;
 ic.insertBefore(meta, action);
@@ -1400,12 +1401,6 @@ ic.insertBefore(meta, action);
 var unvan = ic.querySelector('.unvan-title');
 var prs = ic.querySelector('.profile-review-stars');
 if (unvan && prs && unvan.parentNode !== prs) prs.appendChild(unvan);
-var cats = ic.querySelectorAll('.profile-categories .pcategory-btn');
-Array.prototype.forEach.call(cats, function (btn, idx) {
-if (btn.dataset.kbTc) return;
-btn.classList.add('kb-tc-' + (idx % 6));
-btn.dataset.kbTc = '1';
-});
 }
 function injectCtaPill() {
 if (document.querySelector('.kb-cta-pill')) return;
@@ -1418,52 +1413,187 @@ pill.innerHTML = '<span class="cic"><i class="fas fa-heart"></i></span>'
 + '<div class="c2">Binlerce kullanıcı, hayatına yön veren cevapları burada buldu.</div></div>';
 list.parentNode.insertBefore(pill, list.nextSibling);
 }
-function setSearchPlaceholder() {
-var sb = document.getElementById('searchBar');
-if (sb && sb.getAttribute('placeholder') !== 'Uzman ara...') sb.setAttribute('placeholder', 'Uzman ara...');
+var KB_FAQ = [
+['Kredi nedir?', 'Fal baktırmak için kullandığın bakiyedir. 10 kredi 1 TL değerindedir. Örneğin 5.000 kredilik randevu 500 TL eder. Büyük paketlerde bonus kredi kazanırsın.'],
+['Hangi uzmanı seçmeliyim?', 'Önce cevabı nasıl almak istediğini seç: yazılı, telefonda veya randevulu. Sonra uzmanın fal türlerine ve yorumlarına bak.'],
+['Nasıl fal baktırırım?', 'Uzmanını seç ve Fal Baktır düğmesine dokun. Uzmanın sunduğu yola göre mesaj gönderir, hemen arar veya randevu alırsın.'],
+['Telefon numaram görünür mü?', 'Hayır. Numaran uzmandan gizli kalır.'],
+['Kredimin süresi var mı?', 'Evet. Aldığın paketi 1 yıl içinde kullanmalısın. Kullanılmayan paket bu sürenin sonunda silinir.'],
+['Kredi iadesi var mı?', 'Hayır. Kullanıcı Sözleşmesi\'ne göre satın alınan paketler iade edilmez.'],
+['Uzmana site dışından ödeme yapabilir miyim?', 'Hayır. Uzmanlar site dışından ödeme isteyemez. Böyle bir istek gelirse bize bildir.']
+];
+function injectFaq() {
+var pill = document.querySelector('.kb-cta-pill');
+if (!pill || document.querySelector('.kb-faq')) return;
+var faq = document.createElement('section');
+faq.className = 'kb-faq';
+faq.innerHTML = '<h2>Sıkça Sorulan Sorular</h2><div class="kb-faq-box">' + KB_FAQ.map(function (f, i) {
+return '<details name="kb-faq"' + (i ? '' : ' open') + '><summary>' + f[0] + '</summary><p>' + f[1] + '</p></details>';
+}).join('') + '</div>';
+pill.parentNode.insertBefore(faq, pill.nextSibling);
 }
 var KB_FILTERS = [
-{ key: 'yazili',  label: 'Yazılı & Sesli Fal',          sf: 'message',     icon: '<path d="M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-1-1.7V5z"/>' },
-{ key: 'telefon', label: 'Hemen telefonda fal', sf: 'phone',       icon: '<path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11.4 11.4 0 0 0 .57 3.6 1 1 0 0 1-.24 1l-2.2 2.2z"/>' },
-{ key: 'randevu', label: 'Randevulu fal',       sf: 'appointment', icon: '<path d="M7 2v2H5a2 2 0 0 0-2 2v2h18V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7zM3 10v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-9H3z"/>' }
+{ label: 'Yazılı &amp; Sesli', sf: 'message',     icon: '<path d="M4 3h16a2 2 0 012 2v11a2 2 0 01-2 2H8l-5 4V5a2 2 0 011-2z"/>' },
+{ label: 'Telefonda',      sf: 'phone',       icon: '<path d="M6.6 2L10 8 7.5 10.5c1.3 2.7 3.3 4.7 6 6L16 14l6 3.4C22 20 20 22 17.5 22 9 22 2 15 2 6.5 2 4 4 2 6.6 2z"/>' },
+{ label: 'Randevulu',      sf: 'appointment', icon: '<path d="M7 2h2v2h6V2h2v2h3a1 1 0 011 1v3H3V5a1 1 0 011-1h3zM3 10h18v10a1 1 0 01-1 1H4a1 1 0 01-1-1z"/>' }
 ];
-function injectFilterRow() {
-if (document.querySelector('.kb-uz-filterrow')) { updateCount(); return; }
-var toolbar = document.querySelector('.order-flex-list');
+/* Arama, sıralama ve filtre tüm uzmanlar üzerinde çalışır.
+   Diğer sayfalar arkada bir kez çekilir; yüklenemezse native sayfa linkleri yerinde kalır. */
+var KB_PAGE_SIZE = 20;
+var view = null;
+function cardName(item) { var a = item.querySelector('.item-title a'); return a ? a.textContent.trim() : ''; }
+function cardReviews(item) { var c = item.querySelector('.comment-count'); return c ? +c.textContent.replace(/\D/g, '') : 0; }
+var KB_SORTS = {
+az: function (a, b) { return cardName(a).localeCompare(cardName(b), 'tr'); },
+za: function (a, b) { return cardName(b).localeCompare(cardName(a), 'tr'); },
+cok: function (a, b) { return cardReviews(b) - cardReviews(a); }
+};
+function offersService(item, sf) {
+if (!sf) return true;
+if (sf === 'appointment') return !!item.querySelector('.apptactive');
+return !!item.querySelector('.item-c.' + sf + ', .active[rel="service-' + sf + '"]');
+}
+function initView() {
 var grid = document.querySelector('.list.flex:not(.order-flex-list)');
-if (!toolbar || !grid || !toolbar.parentNode) return;
-var base = (location.pathname || '/uzmanlar').replace(/\/+$/, '');
-var current = (location.search.match(/[?&]servicefilters=([^&]+)/) || [])[1] || '';
+var toolbar = document.querySelector('.order-flex-list');
+if (view || !grid || !toolbar) return;
+var pager = document.getElementById('pagination');
+var current = pager && pager.querySelector('.current-page');
+var page = current ? +current.textContent : 1;
+view = {
+grid: grid, pager: pager, ready: false, q: '', pages: page,
+sf: new URLSearchParams(location.search).get('servicefilters') || '',
+items: Array.prototype.slice.call(grid.querySelectorAll('.item'))
+};
+buildToolbar(toolbar);
+view.empty = document.createElement('p');
+view.empty.className = 'kb-uz-empty';
+view.empty.textContent = 'Bu isimde uzman bulamadık. Aramayı değiştir.';
+grid.parentNode.insertBefore(view.empty, grid.nextSibling);
+if (pager) {
+pager.hidden = true;
+grid.parentNode.insertBefore(pager, view.empty.nextSibling);   /* native'de ızgaranın içinde */
+}
+render();
+loadOtherPages(page);
+}
+function buildToolbar(toolbar) {
+/* Klon, native otomatik tamamlamayı devre dışı bırakır; arama listeyi süzer */
+var native = document.getElementById('searchBar');
+var search = native.cloneNode(false);
+search.type = 'search';
+search.placeholder = 'Uzman ara';
+search.setAttribute('aria-label', 'Uzman ara');
+search.removeAttribute('name');
+search.addEventListener('input', function () { view.q = search.value.trim().toLocaleLowerCase('tr'); showPages(1); });
+native.parentNode.replaceChild(search, native);
+
+var sort = document.getElementById('order-dd');
+sort.innerHTML = '<select aria-label="Sırala" title="Sırala"><option value="">Önerilen</option><option value="az">A-Z</option><option value="za">Z-A</option><option value="cok">En çok yorum</option></select>'
++ '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg>';
+sort.firstChild.addEventListener('change', function () {
+view.by = this.value;
+sort.classList.toggle('kb-active', !!view.by);
+sortItems();
+showPages(1);
+});
+
+var base = location.pathname.replace(/\/+$/, '');
 var row = document.createElement('div');
 row.className = 'kb-uz-filterrow';
-var h = '';
-KB_FILTERS.forEach(function (f) {
-var isActive = (f.sf === current);
-var href = isActive ? base : (base + '?servicefilters=' + f.sf);
-h += '<a class="kb-uz-filter' + (isActive ? ' kb-active' : '') + '" data-kb-filter="' + f.key + '" href="' + href + '">'
-+ '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">' + f.icon + '</svg>'
+row.innerHTML = KB_FILTERS.map(function (f) {
+return '<a class="kb-uz-filter" data-sf="' + f.sf + '" href="' + base + '?servicefilters=' + f.sf + '">'
++ '<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="currentColor">' + f.icon + '</svg>'
 + '<span>' + f.label + '</span></a>';
+}).join('') + '<span class="kb-uz-count" aria-live="polite"></span>';
+row.addEventListener('click', function (e) {
+var a = e.target.closest('.kb-uz-filter');
+if (!a || e.ctrlKey || e.metaKey) return;
+e.preventDefault();
+view.sf = view.sf === a.dataset.sf ? '' : a.dataset.sf;
+history.replaceState(null, '', view.sf ? a.href : base);
+showPages(1);
 });
-h += '<span class="kb-uz-count"></span>';
-row.innerHTML = h;
 toolbar.parentNode.insertBefore(row, toolbar.nextSibling);
-updateCount();
+view.row = row;
 }
-function updateCount() {
-var c = document.querySelector('.kb-uz-count');
-var grid = document.querySelector('.list.flex:not(.order-flex-list)');
-if (!c || !grid) return;
-var items = grid.querySelectorAll('.item');
-var vis = Array.prototype.filter.call(items, function (i) { return i.offsetParent !== null; }).length;
-c.innerHTML = '<strong>' + vis + '</strong> uzman bulundu';
+function loadOtherPages(page) {
+var links = view.pager ? Array.prototype.slice.call(view.pager.querySelectorAll('a[href*="page="]')) : [];
+var last = links.reduce(function (n, a) { return Math.max(n, +a.href.match(/[?&]page=(\d+)/)[1]); }, page);
+var jobs = [];
+for (var p = 1; p <= last; p++) jobs.push(p === page ? view.items : fetchPage(links[0].href.replace(/([?&]page=)\d+/, '$1' + p)));
+Promise.all(jobs).then(function (pages) {
+var seen = {};
+view.items = [].concat.apply([], pages).filter(function (item) { return !seen[item.id] && (seen[item.id] = true); });
+view.items.forEach(function (item, i) {
+item.dataset.kbIndex = i;
+if (item.parentNode === view.grid) return;
+kbArrangeCard(item);
+decorateCard(item.querySelector('.item-c'));
+});
+view.ready = true;
+sortItems();
+render();
+}).catch(function (err) {
+console.error('Uzman listesi yüklenemedi', err);
+if (view.pager) view.pager.hidden = false;
+});
+}
+function fetchPage(url) {
+return fetch(url).then(function (r) {
+if (!r.ok) throw new Error(r.status + ' ' + url);
+return r.text();
+}).then(function (html) {
+var doc = new DOMParser().parseFromString(html, 'text/html');
+return Array.prototype.map.call(doc.querySelectorAll('.list.flex:not(.order-flex-list) > .item'), function (item) {
+item.querySelector('.item-image img').setAttribute('loading', 'lazy');
+return document.importNode(item, true);
+});
+});
+}
+function sortItems() {
+view.items.sort(KB_SORTS[view.by] || function (a, b) { return a.dataset.kbIndex - b.dataset.kbIndex; });
+view.items.forEach(function (item) { view.grid.appendChild(item); });
+}
+function showPages(n) {
+view.pages = n;
+render();
+}
+function render() {
+var found = view.items.filter(function (item) {
+return offersService(item, view.sf) && cardName(item).toLocaleLowerCase('tr').indexOf(view.q) > -1;
+});
+var shown = view.ready ? found.slice(0, view.pages * KB_PAGE_SIZE) : found;
+view.items.forEach(function (item) {
+item.style.display = '';   /* main.js servicefilters için inline gizliyor */
+item.hidden = shown.indexOf(item) < 0;
+});
+Array.prototype.forEach.call(view.row.querySelectorAll('.kb-uz-filter'), function (a) {
+var on = a.dataset.sf === view.sf;
+a.classList.toggle('kb-active', on);
+if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+});
+view.empty.hidden = !view.ready || found.length > 0;
+if (!view.ready) return;
+view.row.querySelector('.kb-uz-count').innerHTML = '<strong>' + found.length + '</strong> uzman bulundu';
+if (view.pager) renderPager(found.length);
+}
+function renderPager(count) {
+var seen = Math.min(view.pages * KB_PAGE_SIZE, count);
+view.pager.className = 'kb-pager';
+view.pager.hidden = !count;
+view.pager.innerHTML = (seen < count ? '<button type="button" class="kb-more">Daha fazla uzman göster</button>' : '')
++ '<p aria-live="polite">' + count + ' uzmandan ' + seen + ' tanesini gördün</p>';
+var more = view.pager.querySelector('.kb-more');
+if (more) more.addEventListener('click', function () { showPages(view.pages + 1); });
 }
 function decorate() {
-if (!IS_CATEGORY) { injectHero(); setSearchPlaceholder(); injectFilterRow(); }
+if (!IS_CATEGORY) injectHero();
 var list = document.querySelector('.list.flex:not(.order-flex-list)');
 if (!list) return;
 var items = list.querySelectorAll('.item > .item-c');
 Array.prototype.forEach.call(items, decorateCard);
-if (!IS_CATEGORY) { injectCtaPill(); updateCount(); }
+if (!IS_CATEGORY) { injectCtaPill(); injectFaq(); initView(); }
 }
 var obs = null;
 function start() {
@@ -1483,10 +1613,10 @@ else start();
 window.addEventListener('load', function () { decorate(); setTimeout(decorate, 400); setTimeout(decorate, 1200); });
 })();
 /* [KB-KALPBAHCEM:END] */
-/* [KB-YORUM-LINK] Uzman kartlarında yorum sayısı → uzman detay sayfasında Yorumlar sekmesi. ... */
+/* [KB-YORUM-LINK] Uzman kartlarında yorum sayısı (listede yıldızlar da) → uzman detay sayfasında Yorumlar sekmesi. ... */
 (function () {
   document.addEventListener('click', function (e) {
-    var t = e.target && e.target.closest ? e.target.closest('.item .comment-count, .item .kb-yorum') : null;
+    var t = e.target && e.target.closest ? e.target.closest('.item .comment-count, .item .kb-yorum, .kb-agents-list .item .i-star') : null;
     if (!t) return;
     var item = t.closest('.item');
     var a = item && (item.querySelector('.item-title a[href]') || item.querySelector('.item-image a[href]'));
