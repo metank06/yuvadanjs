@@ -226,6 +226,14 @@ $('.agents .item').find(".active[rel='service-message']").parents('.item').show(
 });
 
 
+/* Veritabanı emojileri "????" olarak kaydediyor (emoji başına 4 soru işareti); ekranda gizler */
+function kbHideLostEmoji(root) {
+var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+while (walker.nextNode()) {
+var node = walker.currentNode;
+if (node.data.indexOf('????') > -1) node.data = node.data.replace(/(?:\?{4})+/g, '');
+}
+}
 /* Native kartta başlık, yıldız ve fiyatı fotoğrafın yanına taşır */
 function kbArrangeCard(it) {
 var div = $('> .item-c > .profile-review-stars', it);
@@ -1128,6 +1136,7 @@ else callCard.insertBefore(el, callCard.firstChild);
 function decorateOneReview(r) {
 var head = r.querySelector('.review-head');
 if (!head || head.querySelector('.kb-rev-av')) return;
+kbHideLostEmoji(r);
 var av = document.createElement('span'); av.className = 'kb-rev-av'; av.innerHTML = '<i class="fas fa-user"></i>';
 var col = document.createElement('div'); col.className = 'kb-rev-col';
 var nm = document.createElement('div'); nm.className = 'kb-rev-name'; nm.textContent = 'Danışan';
@@ -1323,11 +1332,12 @@ showPanel('#kb-pkg', false);
 }
 buildCallButtons();
 buildCallPrice();
+kbHideLostEmoji(wrap);
 try {
 var obs = new MutationObserver(function () { placePackages(); placeMsg(); buildCallButtons(); buildCallPrice(); });
 obs.observe(top, { childList: true, subtree: true });
 } catch (e) {}
-[500, 1200, 2500, 4000, 6000].forEach(function (d) { setTimeout(function () { placePackages(); placeMsg(); tidyPkgSections(); buildCallButtons(); buildCallPrice(); }, d); });
+[500, 1200, 2500, 4000, 6000].forEach(function (d) { setTimeout(function () { placePackages(); placeMsg(); tidyPkgSections(); buildCallButtons(); buildCallPrice(); kbHideLostEmoji(wrap); }, d); });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
 else build();
@@ -1364,6 +1374,7 @@ if (!ic || ic.dataset.kbExp === '1') return;
 var name = ic.querySelector('.item-title');
 if (!name) return;
 ic.dataset.kbExp = '1';
+kbHideLostEmoji(ic);
 var action = ic.querySelector('.item-action');
 var cc = ic.querySelector('.comment-count');
 var ccNum = cc ? (cc.textContent || '').replace(/[^0-9]/g, '') : '';
